@@ -5,8 +5,6 @@ import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from './supabase';
 
-WebBrowser.maybeCompleteAuthSession();
-
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 interface AuthContextValue {
@@ -26,6 +24,10 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
+
+  // Must be inside component, not module level — calling native modules at
+  // module load time can crash before the bridge is fully ready.
+  WebBrowser.maybeCompleteAuthSession();
 
   const [_googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
     iosClientId: GOOGLE_IOS_CLIENT_ID,

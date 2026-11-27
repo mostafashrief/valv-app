@@ -1,5 +1,27 @@
 import '../lib/i18n';
 import { initLanguage } from '../lib/i18n';
+
+// Set up fatal error capture at module level so it's registered before any
+// component renders. Writes to a file; next launch reads and shows the message.
+try {
+  const { ErrorUtils } = require('react-native');
+  const _origHandler = ErrorUtils.getGlobalHandler();
+  ErrorUtils.setGlobalHandler((error: any, isFatal: boolean) => {
+    console.error('[FATAL]', error?.message, error?.stack);
+    if (isFatal) {
+      try {
+        const FileSystem = require('expo-file-system');
+        const msg = `${new Date().toISOString()}\nMessage: ${error?.message}\nStack: ${error?.stack}`;
+        FileSystem.writeAsStringAsync(
+          FileSystem.documentDirectory + 'fatal_error.txt',
+          msg
+        ).finally(() => setTimeout(() => _origHandler?.(error, isFatal), 300));
+        return;
+      } catch {}
+    }
+    _origHandler?.(error, isFatal);
+  });
+} catch {}
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -111,7 +133,7 @@ function routeFromNotification(response: Notifications.NotificationResponse) {
 
 export default function RootLayout() {
   useEffect(() => {
-    // On startup: show and clear any fatal error saved from the previous session
+    // Show and clear any fatal error saved from the previous session
     try {
       const FileSystem = require('expo-file-system');
       const path = FileSystem.documentDirectory + 'fatal_error.txt';
@@ -122,30 +144,6 @@ export default function RootLayout() {
           FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
         })
         .catch(() => {});
-    } catch {}
-
-    // Intercept fatal JS errors — write to file before crashing so the
-    // next launch can display the actual error message.
-    try {
-      const { ErrorUtils } = require('react-native');
-      const orig = ErrorUtils.getGlobalHandler();
-      ErrorUtils.setGlobalHandler((error: any, isFatal: boolean) => {
-        console.error('[FATAL]', error?.message, error?.stack);
-        if (isFatal) {
-          try {
-            const FileSystem = require('expo-file-system');
-            const msg = `${new Date().toISOString()}\nMessage: ${error?.message}\nStack: ${error?.stack}`;
-            FileSystem.writeAsStringAsync(
-              FileSystem.documentDirectory + 'fatal_error.txt',
-              msg
-            ).finally(() => {
-              setTimeout(() => orig?.(error, isFatal), 300);
-            });
-            return;
-          } catch {}
-        }
-        orig?.(error, isFatal);
-      });
     } catch {}
 
     initLanguage().catch(() => {});
