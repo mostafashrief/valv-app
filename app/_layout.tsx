@@ -95,7 +95,6 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   return (
     <RevenueCatProvider userId={session?.user.id ?? ''}>
-      <PaywallGate />
       {children}
     </RevenueCatProvider>
   );
@@ -112,6 +111,16 @@ function routeFromNotification(response: Notifications.NotificationResponse) {
 
 export default function RootLayout() {
   useEffect(() => {
+    // Intercept fatal JS errors to surface the message in crash logs
+    try {
+      const { ErrorUtils } = require('react-native');
+      const orig = ErrorUtils.getGlobalHandler();
+      ErrorUtils.setGlobalHandler((error: any, isFatal: boolean) => {
+        console.error('[FATAL]', error?.message, error?.stack);
+        orig?.(error, isFatal);
+      });
+    } catch {}
+
     initLanguage().catch(() => {});
     requestNotificationPermission().catch(() => {});
 
