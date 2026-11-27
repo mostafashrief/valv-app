@@ -14,7 +14,8 @@ const LANG_KEY = 'app_language';
 
 // Arabic is the default for all new users.
 // If the device is explicitly set to English, respect that — otherwise Arabic.
-const deviceLocale = Localization.getLocales()[0]?.languageCode ?? 'ar';
+let deviceLocale = 'ar';
+try { deviceLocale = Localization.getLocales()[0]?.languageCode ?? 'ar'; } catch {}
 const fallbackLanguage: SupportedLanguage = deviceLocale === 'en' ? 'en' : 'ar';
 
 // Read persisted language synchronously from a module-level cache
@@ -27,16 +28,18 @@ export const isRTL = (lang: SupportedLanguage) => lang === 'ar';
 // restart at module load time (I18nManager.forceRTL at module level can
 // cause the JS bundle to reload mid-init, producing a fatal JS error).
 
-i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    ar: { translation: ar },
-  },
-  lng: cachedLanguage,
-  fallbackLng: 'ar',
-  interpolation: { escapeValue: false },
-  compatibilityJSON: 'v4',
-});
+try {
+  i18n.use(initReactI18next).init({
+    resources: {
+      en: { translation: en },
+      ar: { translation: ar },
+    },
+    lng: cachedLanguage,
+    fallbackLng: 'ar',
+    interpolation: { escapeValue: false },
+    compatibilityJSON: 'v4',
+  });
+} catch {}
 
 // Call this once at app startup (in _layout.tsx) to load the saved language
 export async function initLanguage() {

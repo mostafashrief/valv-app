@@ -1,27 +1,8 @@
+// error-capture must be the first import — registers the fatal error handler
+// before any other module's initialization code runs.
+import '../lib/error-capture';
 import '../lib/i18n';
 import { initLanguage } from '../lib/i18n';
-
-// Set up fatal error capture at module level so it's registered before any
-// component renders. Writes to a file; next launch reads and shows the message.
-try {
-  const { ErrorUtils } = require('react-native');
-  const _origHandler = ErrorUtils.getGlobalHandler();
-  ErrorUtils.setGlobalHandler((error: any, isFatal: boolean) => {
-    console.error('[FATAL]', error?.message, error?.stack);
-    if (isFatal) {
-      try {
-        const FileSystem = require('expo-file-system');
-        const msg = `${new Date().toISOString()}\nMessage: ${error?.message}\nStack: ${error?.stack}`;
-        FileSystem.writeAsStringAsync(
-          FileSystem.documentDirectory + 'fatal_error.txt',
-          msg
-        ).finally(() => setTimeout(() => _origHandler?.(error, isFatal), 300));
-        return;
-      } catch {}
-    }
-    _origHandler?.(error, isFatal);
-  });
-} catch {}
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
