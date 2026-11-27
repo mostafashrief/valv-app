@@ -12,12 +12,12 @@
   },
   "auth": {
     "choiceTitle": "One tap to get started.",
-    "choiceSub": "Takes 30 seconds. Free for 6 months.",
+    "choiceSub": "Takes 30 seconds. Free for 1 month.",
     "withGoogle": "Continue with Google",
     "withEmail": "Or use your email",
     "withPhone": "Continue with phone number",
     "signUpTitle": "Create your account.",
-    "signUpSub": "Free for 6 months — cancel anytime.",
+    "signUpSub": "Free for 1 month — cancel anytime.",
     "signInTitle": "Welcome back.",
     "signInSub": "Good to see you again.",
     "emailPlaceholder": "your@email.com",
@@ -44,7 +44,7 @@
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
     "welcomeSubheadline": "Exact service schedules, smart reminders, and full history — built for your car.",
-    "welcomeTrust": "Free for 6 months · Cancel anytime",
+    "welcomeTrust": "Free for 1 month · Cancel anytime",
     "welcomeCta": "Start for free →",
     "welcomeSkip": "Skip for now",
     "brandStep": "Who made your car?",
@@ -298,6 +298,29 @@
       "uploading": "Uploading…",
       "done": "Uploaded! We'll update your schedule.",
       "skip": "Skip for now"
+    }
+  },
+  "paywall": {
+    "badge": "1 MONTH FREE",
+    "title": "Know your car.\nBefore it surprises you.",
+    "subtitle": "Start free. Full access for 1 month.\nCancel anytime — no questions asked.",
+    "bestValue": "BEST VALUE — SAVE 31%",
+    "yearly": "Yearly",
+    "monthly": "Monthly",
+    "yearlyBreakdown": "Only 20.83 EGP/month",
+    "cta": "Start my free month →",
+    "noChargeToday": "No charge today. {{price}} after trial ends.",
+    "cancelAnytime": "✓ Cancel anytime",
+    "secure": "✓ 🔒 Secure",
+    "restore": "Already subscribed? Restore",
+    "haveCode": "Have a promo code?",
+    "legal": "Subscription renews automatically unless cancelled at least 24 hours before the end of the trial period. Manage in iPhone Settings → Apple ID → Subscriptions.",
+    "perks": {
+      "schedule": "Know exactly when your car needs service — no guessing",
+      "ai": "AI reads your receipts in seconds — you just tap",
+      "reminders": "Reminders before breakdowns — not after",
+      "history": "Full service history that protects your resale value",
+      "odometer": "Live odometer — always know where your car stands"
     }
   },
   "errors": {
