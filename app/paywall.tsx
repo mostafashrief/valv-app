@@ -132,7 +132,6 @@ export default function Paywall() {
 
         {/* Trust signals */}
         <View style={styles.trustRow}>
-          <Text style={styles.trustItem}>✓ No credit card now</Text>
           <Text style={styles.trustItem}>✓ Cancel anytime</Text>
           <Text style={styles.trustItem}>✓ 🔒 Secure</Text>
         </View>

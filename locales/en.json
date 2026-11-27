@@ -17,7 +17,7 @@
     "withEmail": "Or use your email",
     "withPhone": "Continue with phone number",
     "signUpTitle": "Create your account.",
-    "signUpSub": "Free for 6 months — no card needed.",
+    "signUpSub": "Free for 6 months — cancel anytime.",
     "signInTitle": "Welcome back.",
     "signInSub": "Good to see you again.",
     "emailPlaceholder": "your@email.com",
@@ -44,7 +44,7 @@
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
     "welcomeSubheadline": "Exact service schedules, smart reminders, and full history — built for your car.",
-    "welcomeTrust": "Free for 6 months · No card needed",
+    "welcomeTrust": "Free for 6 months · Cancel anytime",
     "welcomeCta": "Start for free →",
     "welcomeSkip": "Skip for now",
     "brandStep": "Who made your car?",

@@ -85,7 +85,7 @@ export default function QuizDone() {
           onPress={handleFinish}
           loading={saving}
         />
-        <Text style={styles.hint}>Free for 6 months — no card needed</Text>
+        <Text style={styles.hint}>Free for 6 months — cancel anytime</Text>
       </View>
     </SafeAreaView>
   );

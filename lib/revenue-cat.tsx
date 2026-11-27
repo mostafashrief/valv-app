@@ -26,7 +26,14 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
   useEffect(() => {
     if (!userId) return;
     if (Platform.OS === 'web') { setStatus('trial'); return; }
-    if (!IOS_API_KEY) { setStatus('trial'); return; }
+    if (!IOS_API_KEY) {
+      // Missing key = misconfigured build. Never grant free Pro in production:
+      // show the paywall instead. Dev builds keep access so local work isn't blocked.
+      if (__DEV__) { setStatus('trial'); return; }
+      console.error('[RevenueCat] EXPO_PUBLIC_REVENUECAT_IOS_KEY is missing; gating Pro behind the paywall.');
+      setStatus('expired');
+      return;
+    }
 
     try {
       Purchases.setLogLevel(LOG_LEVEL.ERROR);

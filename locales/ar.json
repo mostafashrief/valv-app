@@ -17,7 +17,7 @@
     "withEmail": "أو استخدم البريد الإلكتروني",
     "withPhone": "استمر برقم الموبايل",
     "signUpTitle": "إنشاء حساب.",
-    "signUpSub": "مجاني 6 شهور — من غير كارت.",
+    "signUpSub": "مجاني 6 شهور — تلغي في أي وقت.",
     "signInTitle": "أهلاً بعودتك.",
     "signInSub": "وحشتنا.",
     "emailPlaceholder": "بريدك الإلكتروني",
@@ -44,7 +44,7 @@
   "onboarding": {
     "welcomeHeadline": "خلي سيارتك ما تفاجئكش تاني.",
     "welcomeSubheadline": "جدول صيانة دقيق، تذكيرات ذكية، وسجل كامل — لسيارتك بالظبط.",
-    "welcomeTrust": "مجاني 6 شهور · من غير كارت",
+    "welcomeTrust": "مجاني 6 شهور · تلغي في أي وقت",
     "welcomeCta": "ابدأ مجاناً →",
     "welcomeSkip": "تخطي",
     "brandStep": "مين عمل سيارتك؟",
