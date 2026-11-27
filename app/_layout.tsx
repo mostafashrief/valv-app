@@ -42,6 +42,7 @@ import { View, AppState, AppStateStatus, Platform } from 'react-native';
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import {
+  initNotificationHandler,
   requestNotificationPermission,
   rescheduleMaintenanceIfNeeded,
 } from '../lib/notifications';
@@ -146,6 +147,7 @@ export default function RootLayout() {
         .catch(() => {});
     } catch {}
 
+    initNotificationHandler();
     initLanguage().catch(() => {});
     requestNotificationPermission().catch(() => {});
 

@@ -5,17 +5,21 @@ import type { MaintenanceItem } from '../types/car';
 import { calcItemStatus } from './maintenance';
 import { supabase } from './supabase';
 
-// Show notification banners when app is in foreground (native only)
-if (Platform.OS !== 'web') {
-  try {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: true,
-        shouldSetBadge: true,
-      }),
-    });
-  } catch {}
+// setNotificationHandler is called from initNotificationHandler() below,
+// not at module level — calling native Expo modules at module load time
+// can crash before the bridge is fully ready.
+export function initNotificationHandler() {
+  if (Platform.OS !== 'web') {
+    try {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+        }),
+      });
+    } catch {}
+  }
 }
 
 export type MileageReminderFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
