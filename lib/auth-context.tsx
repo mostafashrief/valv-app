@@ -29,8 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // module load time can crash before the bridge is fully ready.
   WebBrowser.maybeCompleteAuthSession();
 
+  // useAuthRequest throws an invariant if iosClientId is undefined/empty.
+  // Fall back to a placeholder so the hook never throws at render time;
+  // signInWithGoogle guards against a missing real client ID before prompting.
   const [_googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
-    iosClientId: GOOGLE_IOS_CLIENT_ID,
+    iosClientId: GOOGLE_IOS_CLIENT_ID || 'placeholder',
   });
 
   useEffect(() => {
@@ -88,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       },
       signInWithGoogle: async () => {
+        if (!GOOGLE_IOS_CLIENT_ID) return { error: 'Google Sign In is not configured.' };
         try {
           const result = await promptGoogleAsync();
           if (result.type === 'cancel' || result.type === 'dismiss') return { error: null };
