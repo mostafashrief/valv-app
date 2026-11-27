@@ -28,8 +28,13 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     if (Platform.OS === 'web') { setStatus('trial'); return; }
     if (!IOS_API_KEY) { setStatus('trial'); return; }
 
-    Purchases.setLogLevel(LOG_LEVEL.ERROR);
-    Purchases.configure({ apiKey: IOS_API_KEY, appUserID: userId });
+    try {
+      Purchases.setLogLevel(LOG_LEVEL.ERROR);
+      Purchases.configure({ apiKey: IOS_API_KEY, appUserID: userId });
+    } catch {
+      setStatus('expired');
+      return;
+    }
 
     loadCustomerInfo();
     loadOfferings();

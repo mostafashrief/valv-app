@@ -112,8 +112,8 @@ function routeFromNotification(response: Notifications.NotificationResponse) {
 
 export default function RootLayout() {
   useEffect(() => {
-    initLanguage();
-    requestNotificationPermission();
+    initLanguage().catch(() => {});
+    requestNotificationPermission().catch(() => {});
 
     if (Platform.OS === 'web') return;
 
