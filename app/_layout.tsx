@@ -111,12 +111,39 @@ function routeFromNotification(response: Notifications.NotificationResponse) {
 
 export default function RootLayout() {
   useEffect(() => {
-    // Intercept fatal JS errors to surface the message in crash logs
+    // On startup: show and clear any fatal error saved from the previous session
+    try {
+      const FileSystem = require('expo-file-system');
+      const path = FileSystem.documentDirectory + 'fatal_error.txt';
+      FileSystem.readAsStringAsync(path)
+        .then((content: string) => {
+          const { Alert } = require('react-native');
+          Alert.alert('Previous crash error', content.substring(0, 800));
+          FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
+        })
+        .catch(() => {});
+    } catch {}
+
+    // Intercept fatal JS errors — write to file before crashing so the
+    // next launch can display the actual error message.
     try {
       const { ErrorUtils } = require('react-native');
       const orig = ErrorUtils.getGlobalHandler();
       ErrorUtils.setGlobalHandler((error: any, isFatal: boolean) => {
         console.error('[FATAL]', error?.message, error?.stack);
+        if (isFatal) {
+          try {
+            const FileSystem = require('expo-file-system');
+            const msg = `${new Date().toISOString()}\nMessage: ${error?.message}\nStack: ${error?.stack}`;
+            FileSystem.writeAsStringAsync(
+              FileSystem.documentDirectory + 'fatal_error.txt',
+              msg
+            ).finally(() => {
+              setTimeout(() => orig?.(error, isFatal), 300);
+            });
+            return;
+          } catch {}
+        }
         orig?.(error, isFatal);
       });
     } catch {}
