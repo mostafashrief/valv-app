@@ -68,7 +68,7 @@ app/
     profile.tsx          — Cars, switch active car, language toggle, sign out, delete account
   item/[id].tsx          — Item detail: service history, log service, receipt upload + AI parse
   item/upload-booklet.tsx — Upload service booklet
-  paywall.tsx            — RevenueCat paywall (6-month trial, 29.99 EGP/mo, 249.99 EGP/yr)
+  paywall.tsx            — RevenueCat paywall (1-month trial, 29.99 EGP/mo, 249.99 EGP/yr)
 
 lib/
   supabase.ts            — Supabase client
@@ -109,7 +109,7 @@ supabase/
 - Phone OTP — code exists but **broken** (Twilio not connected to Supabase)
 
 ## Monetization
-- **Trial**: 6 months free
+- **Trial**: 1 month free (first 100 users get 6 months via offer codes)
 - **Monthly**: 29.99 EGP/month
 - **Yearly**: 249.99 EGP/year (shown as "Only 20.83 EGP/month")
 - RevenueCat entitlement: `pro`
@@ -121,9 +121,6 @@ supabase/
 - `dev` — Malek's working branch. All changes go dev → PR → master
 - Never push directly to master
 
-## Test credentials
-- Email: `seed2@valv.app` / password: `valv1234seed`
-- Car: Hyundai Elantra 2021 @ 48,200 km
 
 ## What still needs doing before App Store launch
 1. Create subscription products in App Store Connect (unblocks RevenueCat)
