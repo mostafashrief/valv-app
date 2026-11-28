@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
   // Fetch all profiles that have a push token
   const { data: profiles, error: profilesErr } = await supabase
     .from('profiles')
-    .select('id, push_token')
+    // profiles is keyed by user_id; selecting 'id' made every run fail with
+    // "column profiles.id does not exist", so no push was ever sent.
+    .select('user_id, push_token')
     .not('push_token', 'is', null);
 
   if (profilesErr) {
@@ -79,7 +81,7 @@ Deno.serve(async (req) => {
     const { data: cars } = await supabase
       .from('cars')
       .select('id, current_mileage_km')
-      .eq('user_id', profile.id)
+      .eq('user_id', profile.user_id)
       .limit(1);
 
     if (!cars || cars.length === 0) continue;
