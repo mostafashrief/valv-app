@@ -10,6 +10,7 @@ import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon } from '../../components/Icon';
 
 // Master list of world car brands — filtered at runtime against what's already in the app
 const ALL_WORLD_BRANDS = [
@@ -153,7 +154,7 @@ export default function SuggestStep() {
                 <Text style={[styles.brandName, isSelected && styles.brandNameSelected]}>
                   {item}
                 </Text>
-                {isSelected && <Text style={styles.check}>✓</Text>}
+                {isSelected && <Icon name="check" size={16} color={colors.orange} />}
               </Pressable>
             );
           }}

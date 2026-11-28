@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import Purchases from 'react-native-purchases';
 import { useRevenueCat } from '../lib/revenue-cat';
 import { colors, radii, spacing, typography } from '../constants/theme';
+import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
 export default function Paywall() {
   const { t } = useTranslation();
@@ -16,8 +17,17 @@ export default function Paywall() {
   const [loading, setLoading] = useState(false);
 
   // Read prices from RevenueCat; fall back to hardcoded EGP values
-  const monthlyPrice = offering?.monthly?.product.priceString ?? '29.99 EGP';
-  const yearlyPrice  = offering?.annual?.product.priceString  ?? '249.99 EGP';
+  // Everything price-related comes from the App Store product, so it is always
+  // in the shopper's own currency. Hardcoded EGP text sat next to Apple's USD
+  // price in TestFlight ("$4.99 / year · Only 20.83 EGP/month").
+  const monthlyProduct = offering?.monthly?.product;
+  const yearlyProduct = offering?.annual?.product;
+  const monthlyPrice = monthlyProduct?.priceString ?? '29.99 EGP';
+  const yearlyPrice  = yearlyProduct?.priceString  ?? '249.99 EGP';
+  const yearlyPerMonth = yearlyProduct?.pricePerMonthString ?? '20.83 EGP';
+  const savingsPct = monthlyProduct && yearlyProduct && monthlyProduct.price > 0
+    ? Math.round((1 - yearlyProduct.price / (monthlyProduct.price * 12)) * 100)
+    : 31;
 
   const handleSubscribe = async () => {
     setLoading(true);
@@ -50,18 +60,18 @@ export default function Paywall() {
   };
 
   const PERKS: { icon: string; key: keyof typeof t }[] = [
-    { icon: '📋', key: 'schedule' },
-    { icon: '🤖', key: 'ai' },
-    { icon: '🔔', key: 'reminders' },
-    { icon: '📊', key: 'history' },
-    { icon: '📍', key: 'odometer' },
+    { icon: 'calendar', key: 'schedule' },
+    { icon: 'file-text', key: 'ai' },
+    { icon: 'bell', key: 'reminders' },
+    { icon: 'shield', key: 'history' },
+    { icon: 'activity', key: 'odometer' },
   ] as any;
 
   return (
     <SafeAreaView style={styles.container}>
       {isProActive && (
         <Pressable style={styles.closeBtn} onPress={() => router.replace('/(tabs)')}>
-          <Text style={styles.closeBtnText}>✕</Text>
+          <Icon name="x" size={20} color={colors.text} />
         </Pressable>
       )}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -79,7 +89,7 @@ export default function Paywall() {
         <View style={styles.perks}>
           {PERKS.map((p) => (
             <View key={p.key} style={styles.perkRow}>
-              <Text style={styles.perkIcon}>{p.icon}</Text>
+              <IconTile name={p.icon as FeatherName} />
               <Text style={styles.perkText}>{t(`paywall.perks.${p.key}`)}</Text>
             </View>
           ))}
@@ -93,15 +103,15 @@ export default function Paywall() {
             onPress={() => setSelected('yearly')}
           >
             <View style={styles.planBestBadge}>
-              <Text style={styles.planBestText}>{t('paywall.bestValue')}</Text>
+              <Text style={styles.planBestText}>{t('paywall.bestValue', { percent: savingsPct })}</Text>
             </View>
             <View style={styles.planContent}>
               <View style={styles.planLeft}>
                 <Text style={[styles.planName, selected === 'yearly' && styles.planNameActive]}>
                   {t('paywall.yearly')}
                 </Text>
-                <Text style={styles.planPrice}>{yearlyPrice} / year</Text>
-                <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown')}</Text>
+                <Text style={styles.planPrice}>{t('paywall.perYear', { price: yearlyPrice })}</Text>
+                <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown', { price: yearlyPerMonth })}</Text>
               </View>
               <View style={[styles.radio, selected === 'yearly' && styles.radioActive]}>
                 {selected === 'yearly' && <View style={styles.radioDot} />}
@@ -119,7 +129,7 @@ export default function Paywall() {
                 <Text style={[styles.planName, selected === 'monthly' && styles.planNameActive]}>
                   {t('paywall.monthly')}
                 </Text>
-                <Text style={styles.planPrice}>{monthlyPrice} / month</Text>
+                <Text style={styles.planPrice}>{t('paywall.perMonth', { price: monthlyPrice })}</Text>
               </View>
               <View style={[styles.radio, selected === 'monthly' && styles.radioActive]}>
                 {selected === 'monthly' && <View style={styles.radioDot} />}
@@ -142,8 +152,14 @@ export default function Paywall() {
 
         {/* Trust signals */}
         <View style={styles.trustRow}>
-          <Text style={styles.trustItem}>{t('paywall.cancelAnytime')}</Text>
-          <Text style={styles.trustItem}>{t('paywall.secure')}</Text>
+          <View style={styles.trustCell}>
+            <Icon name="check" size={12} color={colors.textMuted} />
+            <Text style={styles.trustItem}>{t('paywall.cancelAnytime')}</Text>
+          </View>
+          <View style={styles.trustCell}>
+            <Icon name="lock" size={12} color={colors.textMuted} />
+            <Text style={styles.trustItem}>{t('paywall.secure')}</Text>
+          </View>
         </View>
 
         {/* Restore */}
@@ -204,8 +220,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginBottom: spacing.lg,
   },
-  perkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  perkIcon: { fontSize: 18, width: 28 },
+  perkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   perkText: { ...typography.body, color: colors.text, fontSize: 14, flex: 1, lineHeight: 20 },
 
   plans: { gap: spacing.sm, marginBottom: spacing.lg },
@@ -283,6 +298,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     flexWrap: 'wrap',
   },
+  trustCell: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   trustItem: { ...typography.label, color: colors.textMuted, fontSize: 11 },
 
   restore: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.xs },

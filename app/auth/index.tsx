@@ -7,6 +7,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { Button } from '../../components/Button';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { useAuth } from '../../lib/auth-context';
+import { Icon } from '../../components/Icon';
 
 export default function AuthChoice() {
   const { t } = useTranslation();
@@ -94,7 +95,10 @@ export default function AuthChoice() {
           onPress={() => router.push('/auth/email')}
         />
 
-        <Text style={styles.privacy}>{t('auth.privacy')}</Text>
+        <View style={styles.privacyRow}>
+          <Icon name="lock" size={11} color={colors.textMuted} />
+          <Text style={styles.privacy}>{t('auth.privacy')}</Text>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -144,6 +148,7 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { ...typography.label, color: colors.textMuted, fontSize: 11 },
 
+  privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: spacing.xs },
   privacy: {
     ...typography.label,
     color: colors.textMuted,

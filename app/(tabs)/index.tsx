@@ -15,6 +15,7 @@ import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../..
 import { scheduleMaintenceNotifications } from '../../lib/notifications';
 import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
+import { Icon, CarIcon } from '../../components/Icon';
 
 const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   overdue: colors.overdue,
@@ -325,7 +326,7 @@ export default function Home() {
             {activeCar ? activeCar.current_mileage_km.toLocaleString() : '—'} km
           </Text>
           {streak > 0 && (
-            <Text style={styles.streak}>🔥 {t('home.streak', { count: streak })}</Text>
+            <View style={styles.streakRow}><CarIcon name="fire" size={14} color={colors.orange} /><Text style={styles.streak}>{t('home.streak', { count: streak })}</Text></View>
           )}
         </View>
         <Pressable style={styles.logBtn} onPress={openLogKm}>
@@ -398,6 +399,7 @@ export default function Home() {
               {scannedPreview ? (
                 <Image source={{ uri: scannedPreview }} style={styles.scanPreview} resizeMode="cover" />
               ) : null}
+              {!scannedPreview && <Icon name={scanning ? 'loader' : 'camera'} size={16} color={colors.textMuted} />}
               <Text style={styles.scanBtnText}>
                 {scanning ? t('home.scanReading') : scannedPreview ? t('home.scanRetake') : t('home.scanCta')}
               </Text>
@@ -483,7 +485,8 @@ const styles = StyleSheet.create({
   },
   carLabel: { ...typography.label, color: colors.textMuted },
   mileage: { ...typography.monoLarge, color: colors.text, marginTop: 2 },
-  streak: { ...typography.label, color: colors.orange, fontSize: 12, marginTop: 4 },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  streak: { ...typography.label, color: colors.orange, fontSize: 12 },
   logBtn: {
     backgroundColor: colors.orange, borderRadius: radii.pill,
     paddingVertical: spacing.sm, paddingHorizontal: spacing.md,

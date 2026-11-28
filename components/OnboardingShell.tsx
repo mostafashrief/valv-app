@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, KeyboardAvoidingView, Platform } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { colors, radii, spacing, typography } from '../constants/theme';
+import { BackChevron } from './Icon';
 
 interface OnboardingShellProps {
   step: number;
@@ -33,7 +34,7 @@ export function OnboardingShell({
       <View style={styles.topBar}>
         {!hideBack ? (
           <Pressable style={styles.backBtn} onPress={onBack ?? (() => router.back())} hitSlop={12}>
-            <Text style={styles.backText}>←</Text>
+            <BackChevron />
           </Pressable>
         ) : <View style={styles.backBtn} />}
         <View style={styles.progressTrack}>

@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { getPendingItems, getPendingCurrentKm, clearPendingItems } from '../../lib/pending-items';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon } from '../../components/Icon';
 
 const MILESTONE_STEP = 10000;
 
@@ -93,7 +94,7 @@ export default function ServicesStep() {
               onPress={() => toggle(item.name)}
             >
               <View style={[styles.checkbox, isDone && styles.checkboxChecked]}>
-                {isDone && <Text style={styles.checkmark}>✓</Text>}
+                {isDone && <Icon name="check" size={16} color={colors.engineBlack} />}
               </View>
               <View style={styles.rowText}>
                 <Text style={[styles.rowName, isDone && styles.rowNameDone]}>{item.name}</Text>
@@ -105,7 +106,7 @@ export default function ServicesStep() {
           );
         }}
         ListFooterComponent={
-          <Text style={styles.uploadText}>{t('setup.receiptsLater')}</Text>
+          <View style={styles.uploadRow}><Icon name="paperclip" size={14} color={colors.textMuted} /><Text style={styles.uploadText}>{t('setup.receiptsLater')}</Text></View>
         }
       />
 
@@ -155,6 +156,7 @@ const styles = StyleSheet.create({
   rowNameDone: { color: colors.text },
   rowSub: { ...typography.label, color: colors.textMuted, fontSize: 11, marginTop: 2 },
 
+  uploadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   uploadText: { ...typography.body, color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: spacing.md, paddingBottom: spacing.sm },
 
   footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },

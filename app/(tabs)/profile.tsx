@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth-context';
 import { useCar, type Car } from '../../lib/car-context';
 import i18n, { setLanguage, type SupportedLanguage } from '../../lib/i18n';
+import { Icon } from '../../components/Icon';
 
 function calcCompletion(profile: any): number {
   if (!profile) return 20; // just account, no quiz done yet
@@ -178,7 +179,7 @@ export default function Profile() {
                   onPress={() => handleDeleteCar(car)}
                   hitSlop={8}
                 >
-                  <Text style={styles.deleteBtnText}>✕</Text>
+                  <Icon name="x" size={16} color={colors.textMuted} />
                 </Pressable>
               </View>
             </Pressable>

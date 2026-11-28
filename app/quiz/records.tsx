@@ -14,6 +14,7 @@ import { supabase } from '../../lib/supabase';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon, IconTile } from '../../components/Icon';
 
 type Mode = null | 'photos' | 'text' | 'voice';
 
@@ -97,7 +98,7 @@ export default function QuizRecords() {
           disabled={uploading}
         >
           <View style={styles.optionLeft}>
-            <Text style={styles.optionEmoji}>📸</Text>
+            <IconTile name="camera" />
             <View>
               <Text style={[styles.optionLabel, mode === 'photos' && styles.optionLabelActive]}>
                 {t('intro.optPhotos')}
@@ -106,7 +107,7 @@ export default function QuizRecords() {
             </View>
           </View>
           {uploading && mode === 'photos' && <ActivityIndicator color={colors.orange} size="small" />}
-          {mode === 'photos' && !uploading && <Text style={styles.check}>✓</Text>}
+          {mode === 'photos' && !uploading && <Icon name="check" size={16} color={colors.orange} />}
         </Pressable>
 
         {/* Option 2 — Type what you remember */}
@@ -115,7 +116,7 @@ export default function QuizRecords() {
           onPress={() => setMode(mode === 'text' ? null : 'text')}
         >
           <View style={styles.optionLeft}>
-            <Text style={styles.optionEmoji}>📝</Text>
+            <IconTile name="edit-3" />
             <View>
               <Text style={[styles.optionLabel, mode === 'text' && styles.optionLabelActive]}>
                 {t('intro.optText')}
@@ -144,7 +145,7 @@ export default function QuizRecords() {
           onPress={() => setMode(null)}
         >
           <View style={styles.optionLeft}>
-            <Text style={styles.optionEmoji}>✅</Text>
+            <IconTile name="rotate-ccw" color={colors.healthy} />
             <View>
               <Text style={[styles.optionLabel, mode === null && styles.optionLabelFresh]}>
                 {t('intro.optFresh')}
@@ -152,12 +153,12 @@ export default function QuizRecords() {
               <Text style={styles.optionSub}>{t('intro.optFreshSub')}</Text>
             </View>
           </View>
-          {mode === null && <Text style={styles.check}>✓</Text>}
+          {mode === null && <Icon name="check" size={16} color={colors.orange} />}
         </Pressable>
 
         <View style={styles.footer}>
           <Button
-            label={uploading ? 'Uploading…' : 'Continue →'}
+            label={uploading ? t('intro.uploading') : t('intro.continue')}
             onPress={goNext}
             disabled={uploading}
           />

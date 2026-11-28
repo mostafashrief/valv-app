@@ -7,6 +7,7 @@ import { useQuiz, type MileageReminderFrequency } from '../../lib/quiz-context';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon } from '../../components/Icon';
 
 const OPTIONS: { value: MileageReminderFrequency; label: string; sub: string }[] = [
   { value: 'daily',    label: 'intro.freqDaily', sub: 'intro.freqDailySub' },
@@ -49,7 +50,7 @@ export default function QuizDriving() {
                 </Text>
                 <Text style={styles.optionSub}>{t(o.sub)}</Text>
               </View>
-              {selected === o.value && <Text style={styles.check}>✓</Text>}
+              {selected === o.value && <Icon name="check" size={16} color={colors.orange} />}
             </Pressable>
           ))}
         </View>
