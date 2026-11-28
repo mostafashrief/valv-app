@@ -1,31 +1,30 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView,
+  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import Purchases from 'react-native-purchases';
 import { useRevenueCat } from '../lib/revenue-cat';
 import { colors, radii, spacing, typography } from '../constants/theme';
 
-const PERKS = [
-  { icon: '📋', text: 'Know exactly when your car needs service — no guessing' },
-  { icon: '🤖', text: 'AI reads your receipts in seconds — you just tap' },
-  { icon: '🔔', text: 'Reminders before breakdowns — not after' },
-  { icon: '📊', text: 'Full service history that protects your resale value' },
-  { icon: '📍', text: 'Live odometer — always know where your car stands' },
-];
-
 export default function Paywall() {
+  const { t } = useTranslation();
   const { offering, purchaseMonthly, purchaseYearly, restorePurchases, status, isProActive } = useRevenueCat();
   const [selected, setSelected] = useState<'monthly' | 'yearly'>('yearly');
   const [loading, setLoading] = useState(false);
+
+  // Read prices from RevenueCat; fall back to hardcoded EGP values
+  const monthlyPrice = offering?.monthly?.product.priceString ?? '29.99 EGP';
+  const yearlyPrice  = offering?.annual?.product.priceString  ?? '249.99 EGP';
 
   const handleSubscribe = async () => {
     setLoading(true);
     const result = selected === 'yearly' ? await purchaseYearly() : await purchaseMonthly();
     setLoading(false);
     if (result.error) {
-      Alert.alert('Something went wrong', result.error);
+      Alert.alert(t('errors.generic'), result.error);
     } else {
       router.replace('/(tabs)');
     }
@@ -36,13 +35,27 @@ export default function Paywall() {
     const result = await restorePurchases();
     setLoading(false);
     if (result.error) {
-      Alert.alert('Could not restore', result.error);
+      Alert.alert(t('errors.generic'), result.error);
     } else if (status === 'active' || status === 'trial') {
       router.replace('/(tabs)');
     } else {
-      Alert.alert('No active subscription found');
+      Alert.alert(t('paywall.restore'));
     }
   };
+
+  const handleCode = () => {
+    if (Platform.OS === 'ios') {
+      try { Purchases.presentCodeRedemptionSheet(); } catch {}
+    }
+  };
+
+  const PERKS: { icon: string; key: keyof typeof t }[] = [
+    { icon: '📋', key: 'schedule' },
+    { icon: '🤖', key: 'ai' },
+    { icon: '🔔', key: 'reminders' },
+    { icon: '📊', key: 'history' },
+    { icon: '📍', key: 'odometer' },
+  ] as any;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -56,20 +69,18 @@ export default function Paywall() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.badgeRow}>
-            <Text style={styles.badge}>6 MONTHS FREE</Text>
+            <Text style={styles.badge}>{t('paywall.badge')}</Text>
           </View>
-          <Text style={styles.title}>Know your car.{'\n'}Before it surprises you.</Text>
-          <Text style={styles.subtitle}>
-            Start free. Full access for 6 months.{'\n'}Cancel anytime — no questions asked.
-          </Text>
+          <Text style={styles.title}>{t('paywall.title')}</Text>
+          <Text style={styles.subtitle}>{t('paywall.subtitle')}</Text>
         </View>
 
         {/* Benefits */}
         <View style={styles.perks}>
           {PERKS.map((p) => (
-            <View key={p.text} style={styles.perkRow}>
+            <View key={p.key} style={styles.perkRow}>
               <Text style={styles.perkIcon}>{p.icon}</Text>
-              <Text style={styles.perkText}>{p.text}</Text>
+              <Text style={styles.perkText}>{t(`paywall.perks.${p.key}`)}</Text>
             </View>
           ))}
         </View>
@@ -82,15 +93,15 @@ export default function Paywall() {
             onPress={() => setSelected('yearly')}
           >
             <View style={styles.planBestBadge}>
-              <Text style={styles.planBestText}>BEST VALUE — SAVE 31%</Text>
+              <Text style={styles.planBestText}>{t('paywall.bestValue')}</Text>
             </View>
             <View style={styles.planContent}>
               <View style={styles.planLeft}>
                 <Text style={[styles.planName, selected === 'yearly' && styles.planNameActive]}>
-                  Yearly
+                  {t('paywall.yearly')}
                 </Text>
-                <Text style={styles.planPrice}>249.99 EGP / year</Text>
-                <Text style={styles.planPriceMonthly}>Only 20.83 EGP/month</Text>
+                <Text style={styles.planPrice}>{yearlyPrice} / year</Text>
+                <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown')}</Text>
               </View>
               <View style={[styles.radio, selected === 'yearly' && styles.radioActive]}>
                 {selected === 'yearly' && <View style={styles.radioDot} />}
@@ -106,9 +117,9 @@ export default function Paywall() {
             <View style={styles.planContent}>
               <View style={styles.planLeft}>
                 <Text style={[styles.planName, selected === 'monthly' && styles.planNameActive]}>
-                  Monthly
+                  {t('paywall.monthly')}
                 </Text>
-                <Text style={styles.planPrice}>29.99 EGP / month</Text>
+                <Text style={styles.planPrice}>{monthlyPrice} / month</Text>
               </View>
               <View style={[styles.radio, selected === 'monthly' && styles.radioActive]}>
                 {selected === 'monthly' && <View style={styles.radioDot} />}
@@ -121,31 +132,33 @@ export default function Paywall() {
         <Pressable style={[styles.cta, loading && styles.ctaLoading]} onPress={handleSubscribe} disabled={loading}>
           {loading
             ? <ActivityIndicator color={colors.engineBlack} />
-            : <Text style={styles.ctaText}>Start my free 6-month trial →</Text>
+            : <Text style={styles.ctaText}>{t('paywall.cta')}</Text>
           }
         </Pressable>
 
         <Text style={styles.ctaHint}>
-          No charge today.{' '}
-          {selected === 'yearly' ? '249.99 EGP/year' : '29.99 EGP/month'} after trial ends.
+          {t('paywall.noChargeToday', { price: selected === 'yearly' ? yearlyPrice : monthlyPrice })}
         </Text>
 
         {/* Trust signals */}
         <View style={styles.trustRow}>
-          <Text style={styles.trustItem}>✓ No credit card now</Text>
-          <Text style={styles.trustItem}>✓ Cancel anytime</Text>
-          <Text style={styles.trustItem}>✓ 🔒 Secure</Text>
+          <Text style={styles.trustItem}>{t('paywall.cancelAnytime')}</Text>
+          <Text style={styles.trustItem}>{t('paywall.secure')}</Text>
         </View>
 
         {/* Restore */}
         <Pressable style={styles.restore} onPress={handleRestore} disabled={loading}>
-          <Text style={styles.restoreText}>Already subscribed? Restore</Text>
+          <Text style={styles.restoreText}>{t('paywall.restore')}</Text>
         </Pressable>
 
-        <Text style={styles.legal}>
-          Subscription renews automatically unless cancelled at least 24 hours before the end of the trial period.
-          Manage in iPhone Settings → Apple ID → Subscriptions.
-        </Text>
+        {/* Promo code — iOS only */}
+        {Platform.OS === 'ios' && (
+          <Pressable style={styles.codeLink} onPress={handleCode}>
+            <Text style={styles.codeLinkText}>{t('paywall.haveCode')}</Text>
+          </Pressable>
+        )}
+
+        <Text style={styles.legal}>{t('paywall.legal')}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -272,8 +285,11 @@ const styles = StyleSheet.create({
   },
   trustItem: { ...typography.label, color: colors.textMuted, fontSize: 11 },
 
-  restore: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.md },
+  restore: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.xs },
   restoreText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
+
+  codeLink: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.md },
+  codeLinkText: { ...typography.label, color: colors.orange, fontSize: 13 },
 
   legal: {
     ...typography.label,

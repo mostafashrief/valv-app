@@ -5,17 +5,23 @@ import type { MaintenanceItem } from '../types/car';
 import { calcItemStatus } from './maintenance';
 import { supabase } from './supabase';
 
-// Show notification banners when app is in foreground (native only)
-if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
+// setNotificationHandler is called from initNotificationHandler() below,
+// not at module level — calling native Expo modules at module load time
+// can crash before the bridge is fully ready.
+export function initNotificationHandler() {
+  if (Platform.OS !== 'web') {
+    try {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+        }),
+      });
+    } catch {}
+  }
 }
 
 export type MileageReminderFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
@@ -45,29 +51,33 @@ async function registerPushToken() {
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  if (existing === 'granted') {
+  try {
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    if (existing === 'granted') {
+      registerPushToken();
+      return true;
+    }
+
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== 'granted') return false;
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('maintenance', {
+        name: 'Maintenance Reminders',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+      await Notifications.setNotificationChannelAsync('mileage', {
+        name: 'Mileage Updates',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    }
+
     registerPushToken();
     return true;
+  } catch {
+    return false;
   }
-
-  const { status } = await Notifications.requestPermissionsAsync();
-  if (status !== 'granted') return false;
-
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('maintenance', {
-      name: 'Maintenance Reminders',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-    });
-    await Notifications.setNotificationChannelAsync('mileage', {
-      name: 'Mileage Updates',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
-  }
-
-  registerPushToken();
-  return true;
 }
 
 // ─── maintenance notifications ────────────────────────────────────────────────

@@ -1,3 +1,6 @@
+// error-capture must be the first import — registers the fatal error handler
+// before any other module's initialization code runs.
+import '../lib/error-capture';
 import '../lib/i18n';
 import { initLanguage } from '../lib/i18n';
 import { Stack } from 'expo-router';
@@ -20,6 +23,7 @@ import { View, AppState, AppStateStatus, Platform } from 'react-native';
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import {
+  initNotificationHandler,
   requestNotificationPermission,
   rescheduleMaintenanceIfNeeded,
 } from '../lib/notifications';
@@ -95,7 +99,6 @@ function AppProviders({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
   return (
     <RevenueCatProvider userId={session?.user.id ?? ''}>
-      <PaywallGate />
       {children}
     </RevenueCatProvider>
   );
@@ -112,8 +115,22 @@ function routeFromNotification(response: Notifications.NotificationResponse) {
 
 export default function RootLayout() {
   useEffect(() => {
-    initLanguage();
-    requestNotificationPermission();
+    // Show and clear any fatal error saved from the previous session
+    try {
+      const FileSystem = require('expo-file-system');
+      const path = FileSystem.documentDirectory + 'fatal_error.txt';
+      FileSystem.readAsStringAsync(path)
+        .then((content: string) => {
+          const { Alert } = require('react-native');
+          Alert.alert('Previous crash error', content.substring(0, 800));
+          FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
+        })
+        .catch(() => {});
+    } catch {}
+
+    initNotificationHandler();
+    initLanguage().catch(() => {});
+    requestNotificationPermission().catch(() => {});
 
     if (Platform.OS === 'web') return;
 
