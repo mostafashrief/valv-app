@@ -11,11 +11,11 @@ import { Button } from '../../components/Button';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 
 const PREVIEW_ITEMS = [
-  { icon: '🛢', label: 'Oil & filter change' },
-  { icon: '🔋', label: 'Battery health check' },
-  { icon: '🛞', label: 'Tire rotation & pressure' },
-  { icon: '🧊', label: 'Coolant level' },
-  { icon: '🔧', label: '+ 6 more for your car' },
+  { icon: '🛢', label: 'intro.pvOil' },
+  { icon: '🔋', label: 'intro.pvBattery' },
+  { icon: '🛞', label: 'intro.pvTires' },
+  { icon: '🧊', label: 'intro.pvCoolant' },
+  { icon: '🔧', label: 'intro.pvMore' },
 ];
 
 export default function QuizDone() {
@@ -66,11 +66,11 @@ export default function QuizDone() {
 
         {/* Preview of what's ready */}
         <View style={styles.previewCard}>
-          <Text style={styles.previewLabel}>YOUR MAINTENANCE SCHEDULE INCLUDES</Text>
+          <Text style={styles.previewLabel}>{t('intro.scheduleIncludes')}</Text>
           {PREVIEW_ITEMS.map((item) => (
             <View key={item.label} style={styles.previewRow}>
               <Text style={styles.previewIcon}>{item.icon}</Text>
-              <Text style={styles.previewText}>{item.label}</Text>
+              <Text style={styles.previewText}>{t(item.label)}</Text>
               <Text style={styles.previewCheck}>✓</Text>
             </View>
           ))}

@@ -29,8 +29,8 @@ export default function BrandStep() {
         ListFooterComponent={
           <View style={styles.footerWrap}>
             <Pressable style={styles.suggestRow} onPress={() => router.push('/onboarding/suggest')}>
-              <Text style={styles.suggestText}>My car isn't here</Text>
-              <Text style={styles.suggestSub}>Suggest it — we'll add it</Text>
+              <Text style={styles.suggestText}>{t('setup.carMissing')}</Text>
+              <Text style={styles.suggestSub}>{t('setup.suggestIt')}</Text>
             </Pressable>
           </View>
         }

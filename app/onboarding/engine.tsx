@@ -9,16 +9,16 @@ import { colors, radii, spacing, typography } from '../../constants/theme';
 import type { TransmissionType, TimingSystemType } from '../../types/car';
 
 const TRANSMISSIONS: { value: TransmissionType; label: string; sub: string }[] = [
-  { value: 'automatic', label: 'Automatic (AT)', sub: 'Traditional auto gearbox' },
-  { value: 'cvt',       label: 'CVT',           sub: 'Nissan, Suzuki, some Toyota' },
-  { value: 'dsg',       label: 'DSG / DCT',     sub: 'VW, Kia, Hyundai twin-clutch' },
-  { value: 'manual',    label: 'Manual',         sub: 'You shift the gears yourself' },
+  { value: 'automatic', label: 'setup.engineAt', sub: 'setup.engineAtSub' },
+  { value: 'cvt',       label: 'setup.engineCvt', sub: 'setup.engineCvtSub' },
+  { value: 'dsg',       label: 'setup.engineDsg', sub: 'setup.engineDsgSub' },
+  { value: 'manual',    label: 'setup.engineManual', sub: 'setup.engineManualSub' },
 ];
 
 const TIMING: { value: TimingSystemType; label: string; sub: string }[] = [
-  { value: 'chain', label: '⛓ Timing Chain', sub: 'No scheduled replacement — lasts the engine\'s life' },
-  { value: 'belt',  label: '🔗 Timing Belt',  sub: 'Must be replaced on schedule — critical' },
-  { value: 'unknown', label: 'I don\'t know',  sub: 'We\'ll leave it out until you confirm' },
+  { value: 'chain', label: 'setup.timingChain', sub: 'setup.timingChainSub' },
+  { value: 'belt',  label: 'setup.timingBelt', sub: 'setup.timingBeltSub' },
+  { value: 'unknown', label: 'setup.timingUnknown', sub: 'setup.timingUnknownSub' },
 ];
 
 export default function EngineStep() {
@@ -39,12 +39,12 @@ export default function EngineStep() {
     <OnboardingShell
       step={5}
       totalSteps={6}
-      title="Two quick questions."
-      subtitle="This makes your maintenance plan accurate — not a guess."
+      title="{t('setup.engineTitle')}"
+      subtitle="{t('setup.engineSubtitle')}"
       footer={<Button label={t('common.next')} onPress={handleNext} disabled={!canContinue} />}
     >
       <ScrollView showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>TRANSMISSION TYPE</Text>
+        <Text style={styles.sectionLabel}>{t('setup.transmissionLabel')}</Text>
         {TRANSMISSIONS.map((opt) => (
           <Pressable
             key={opt.value}
@@ -53,15 +53,15 @@ export default function EngineStep() {
           >
             <View style={styles.optionInner}>
               <Text style={[styles.optionLabel, transmission === opt.value && styles.optionLabelActive]}>
-                {opt.label}
+                {t(opt.label)}
               </Text>
-              <Text style={styles.optionSub}>{opt.sub}</Text>
+              <Text style={styles.optionSub}>{t(opt.sub)}</Text>
             </View>
             {transmission === opt.value && <Text style={styles.check}>✓</Text>}
           </Pressable>
         ))}
 
-        <Text style={[styles.sectionLabel, { marginTop: spacing.lg }]}>TIMING SYSTEM</Text>
+        <Text style={[styles.sectionLabel, { marginTop: spacing.lg }]}>{t('setup.timingLabel')}</Text>
         {TIMING.map((opt) => (
           <Pressable
             key={opt.value}
@@ -70,16 +70,16 @@ export default function EngineStep() {
           >
             <View style={styles.optionInner}>
               <Text style={[styles.optionLabel, timingSystem === opt.value && styles.optionLabelActive]}>
-                {opt.label}
+                {t(opt.label)}
               </Text>
-              <Text style={styles.optionSub}>{opt.sub}</Text>
+              <Text style={styles.optionSub}>{t(opt.sub)}</Text>
             </View>
             {timingSystem === opt.value && <Text style={styles.check}>✓</Text>}
           </Pressable>
         ))}
 
         <Text style={styles.hint}>
-          Not sure about timing? Check your owner's manual or ask your mechanic. Getting this wrong means wrong reminders.
+          {t('setup.timingHint')}
         </Text>
       </ScrollView>
     </OnboardingShell>

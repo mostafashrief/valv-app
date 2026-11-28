@@ -75,7 +75,7 @@ export default function QuizRecords() {
         );
       }));
     } catch (e) {
-      Alert.alert('Upload failed', String(e));
+      Alert.alert(t('itemDetail.uploadFailed'), String(e));
     } finally {
       setUploading(false);
     }
@@ -87,8 +87,8 @@ export default function QuizRecords() {
       <BackButton />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Text style={styles.step}>4 / 5</Text>
-        <Text style={styles.title}>What has your car had done recently?</Text>
-        <Text style={styles.subtitle}>Tell us what you remember — we'll take it from here.</Text>
+        <Text style={styles.title}>{t('intro.recordsTitle')}</Text>
+        <Text style={styles.subtitle}>{t('intro.recordsSub')}</Text>
 
         {/* Option 1 — Upload photos */}
         <Pressable
@@ -100,9 +100,9 @@ export default function QuizRecords() {
             <Text style={styles.optionEmoji}>📸</Text>
             <View>
               <Text style={[styles.optionLabel, mode === 'photos' && styles.optionLabelActive]}>
-                Upload receipts or photos
+                {t('intro.optPhotos')}
               </Text>
-              <Text style={styles.optionSub}>Service stamps, invoices, anything</Text>
+              <Text style={styles.optionSub}>{t('intro.optPhotosSub')}</Text>
             </View>
           </View>
           {uploading && mode === 'photos' && <ActivityIndicator color={colors.orange} size="small" />}
@@ -118,9 +118,9 @@ export default function QuizRecords() {
             <Text style={styles.optionEmoji}>📝</Text>
             <View>
               <Text style={[styles.optionLabel, mode === 'text' && styles.optionLabelActive]}>
-                I'll type what I remember
+                {t('intro.optText')}
               </Text>
-              <Text style={styles.optionSub}>Oil change, brakes, anything you recall</Text>
+              <Text style={styles.optionSub}>{t('intro.optTextSub')}</Text>
             </View>
           </View>
         </Pressable>
@@ -130,25 +130,13 @@ export default function QuizRecords() {
             style={styles.textArea}
             value={textNote}
             onChangeText={setTextNote}
-            placeholder="e.g. Changed oil 3 months ago, new brakes last year…"
+            placeholder={t('intro.optTextEg')}
             placeholderTextColor={colors.textMuted}
             multiline
             numberOfLines={4}
             autoFocus
           />
         )}
-
-        {/* Option 3 — Voice note (coming in next build) */}
-        <View style={styles.optionDisabled}>
-          <View style={styles.optionLeft}>
-            <Text style={styles.optionEmoji}>🎤</Text>
-            <View>
-              <Text style={styles.optionLabelDisabled}>Tell me by voice</Text>
-              <Text style={styles.optionSub}>Coming soon — speak what you remember</Text>
-            </View>
-          </View>
-          <Text style={styles.soonBadge}>Soon</Text>
-        </View>
 
         {/* Option 4 — Fresh start */}
         <Pressable
@@ -159,9 +147,9 @@ export default function QuizRecords() {
             <Text style={styles.optionEmoji}>✅</Text>
             <View>
               <Text style={[styles.optionLabel, mode === null && styles.optionLabelFresh]}>
-                I don't remember — fresh start
+                {t('intro.optFresh')}
               </Text>
-              <Text style={styles.optionSub}>We'll assume services are current and track from now</Text>
+              <Text style={styles.optionSub}>{t('intro.optFreshSub')}</Text>
             </View>
           </View>
           {mode === null && <Text style={styles.check}>✓</Text>}

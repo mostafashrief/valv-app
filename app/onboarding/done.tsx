@@ -117,15 +117,15 @@ export default function DoneStep() {
         <View style={styles.readyCard}>
           <View style={styles.readyRow}>
             <Text style={styles.readyCheck}>✓</Text>
-            <Text style={styles.readyText}>Maintenance schedule loaded</Text>
+            <Text style={styles.readyText}>{t('setup.doneSchedule')}</Text>
           </View>
           <View style={styles.readyRow}>
             <Text style={styles.readyCheck}>✓</Text>
-            <Text style={styles.readyText}>Service intervals set for your car</Text>
+            <Text style={styles.readyText}>{t('setup.doneIntervals')}</Text>
           </View>
           <View style={styles.readyRow}>
             <Text style={styles.readyCheck}>✓</Text>
-            <Text style={styles.readyText}>Reminders configured</Text>
+            <Text style={styles.readyText}>{t('setup.doneReminders')}</Text>
           </View>
         </View>
 
@@ -133,8 +133,8 @@ export default function DoneStep() {
       </View>
 
       <View style={styles.footer}>
-        <Button label={loading ? 'Setting up…' : 'Open my plan →'} onPress={handleFinish} loading={loading} />
-        <Text style={styles.hint}>Your car's full history starts now</Text>
+        <Button label={loading ? t('setup.settingUp') : t('setup.openPlan')} onPress={handleFinish} loading={loading} />
+        <Text style={styles.hint}>{t('setup.doneHistory')}</Text>
       </View>
     </SafeAreaView>
   );

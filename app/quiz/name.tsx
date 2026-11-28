@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, Pressable,
@@ -21,17 +22,17 @@ const EGYPT_CITIES = [
 ];
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
-  { value: 'male',              label: 'Male' },
-  { value: 'female',            label: 'Female' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+  { value: 'male',              label: 'intro.male' },
+  { value: 'female',            label: 'intro.female' },
+  { value: 'prefer_not_to_say', label: 'intro.noSay' },
 ];
 
 const ACQUISITION_OPTIONS: { value: AcquisitionSource; label: string }[] = [
-  { value: 'friend',       label: 'A friend' },
-  { value: 'social_media', label: 'Social media' },
-  { value: 'search',       label: 'Google' },
-  { value: 'app_store',    label: 'App Store' },
-  { value: 'other',        label: 'Other' },
+  { value: 'friend',       label: 'intro.friend' },
+  { value: 'social_media', label: 'intro.social' },
+  { value: 'search',       label: 'intro.google' },
+  { value: 'app_store',    label: 'intro.appStore' },
+  { value: 'other',        label: 'intro.other' },
 ];
 
 function Field({
@@ -45,11 +46,12 @@ function Field({
   autoCapitalize?: 'none' | 'words' | 'sentences';
   optional?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.field}>
       <View style={styles.fieldLabelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
-        {optional && <Text style={styles.optionalTag}>optional</Text>}
+        {optional && <Text style={styles.optionalTag}>{t('intro.optional')}</Text>}
       </View>
       <TextInput
         style={styles.input}
@@ -77,11 +79,12 @@ function ChipRow<T extends string>({
   onSelect: (v: T) => void;
   optional?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.field}>
       <View style={styles.fieldLabelRow}>
         <Text style={styles.fieldLabel}>{label}</Text>
-        {optional && <Text style={styles.optionalTag}>optional</Text>}
+        {optional && <Text style={styles.optionalTag}>{t('intro.optional')}</Text>}
       </View>
       <View style={styles.chips}>
         {options.map((o) => (
@@ -91,7 +94,7 @@ function ChipRow<T extends string>({
             onPress={() => onSelect(o.value)}
           >
             <Text style={[styles.chipText, selected === o.value && styles.chipTextActive]}>
-              {o.label}
+              {t(o.label)}
             </Text>
           </Pressable>
         ))}
@@ -101,6 +104,7 @@ function ChipRow<T extends string>({
 }
 
 function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) => void }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
 
@@ -110,13 +114,13 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>City</Text>
+      <Text style={styles.fieldLabel}>{t('intro.city')}</Text>
       <TextInput
         style={styles.input}
         value={query}
         onChangeText={(v) => { setQuery(v); setOpen(true); if (v !== value) onSelect(''); }}
         onFocus={() => setOpen(true)}
-        placeholder="Search your city…"
+        placeholder={t('intro.searchCity')}
         placeholderTextColor={colors.textMuted}
         autoCapitalize="words"
       />
@@ -146,6 +150,7 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
 }
 
 export default function QuizName() {
+  const { t } = useTranslation();
   const { setDraft } = useQuiz();
 
   const [firstName,         setFirstName]         = useState('');
@@ -189,20 +194,20 @@ export default function QuizName() {
           showsVerticalScrollIndicator={false}
         >
           <Text style={styles.step}>1 of 5</Text>
-          <Text style={styles.title}>Quick — tell us your name.</Text>
-          <Text style={styles.sub}>We personalise the app to you. Takes a minute.</Text>
+          <Text style={styles.title}>{t('intro.nameTitle')}</Text>
+          <Text style={styles.sub}>{t('intro.nameSub')}</Text>
 
           {/* Required fields */}
           <View style={styles.section}>
             <Field
-              label="First name"
-              placeholder="e.g. Ahmed"
+              label={t('intro.firstName')}
+              placeholder={t('intro.firstNameEg')}
               value={firstName}
               onChangeText={setFirstName}
             />
 
             <ChipRow
-              label="Gender"
+              label={t('intro.gender')}
               options={GENDER_OPTIONS}
               selected={gender}
               onSelect={setGender}
@@ -213,17 +218,17 @@ export default function QuizName() {
 
           {/* Optional section */}
           <View style={styles.optionalSection}>
-            <Text style={styles.optionalSectionLabel}>The more you tell us, the better we can help</Text>
+            <Text style={styles.optionalSectionLabel}>{t('intro.moreHelps')}</Text>
 
             <Field
-              label="Last name"
-              placeholder="e.g. Hassan"
+              label={t('intro.lastName')}
+              placeholder={t('intro.lastNameEg')}
               value={lastName}
               onChangeText={setLastName}
               optional
             />
             <Field
-              label="Age"
+              label={t('intro.age')}
               placeholder="e.g. 28"
               value={age}
               onChangeText={setAge}
@@ -232,7 +237,7 @@ export default function QuizName() {
               optional
             />
             <Field
-              label="Phone number"
+              label={t('intro.phone')}
               placeholder="e.g. 01012345678"
               value={phone}
               onChangeText={setPhone}
@@ -242,7 +247,7 @@ export default function QuizName() {
             />
 
             <ChipRow
-              label="How did you hear about Carvalv?"
+              label={t('intro.heard')}
               options={ACQUISITION_OPTIONS}
               selected={acquisitionSource}
               onSelect={setAcquisitionSource}

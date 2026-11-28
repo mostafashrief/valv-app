@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
@@ -83,6 +84,7 @@ function groupByMilestone(logs: ServiceLog[]): MilestoneGroup[] {
 }
 
 export default function Records() {
+  const { t } = useTranslation();
   const { activeCar } = useCar();
   const [allLogs, setAllLogs] = useState<ServiceLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +141,7 @@ export default function Records() {
   if (!activeCar) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
-        <Text style={styles.empty}>No car selected.</Text>
+        <Text style={styles.empty}>{t('upcoming.noCar')}</Text>
       </SafeAreaView>
     );
   }
@@ -152,7 +154,7 @@ export default function Records() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.label}>RECORDS</Text>
+          <Text style={styles.label}>{t('records.label')}</Text>
           <Text style={styles.title}>{activeCar.brand} {activeCar.model}</Text>
         </View>
 
@@ -167,7 +169,7 @@ export default function Records() {
                 {loggedCount} service{loggedCount !== 1 ? 's' : ''} logged
               </Text>
             </View>
-            <Text style={styles.spendLabel}>TOTAL SPENT</Text>
+            <Text style={styles.spendLabel}>{t('records.totalSpent')}</Text>
           </View>
 
           {/* Period filter */}
@@ -193,9 +195,9 @@ export default function Records() {
         {/* Empty state */}
         {groups.length === 0 && (
           <View style={styles.emptyWrap}>
-            <Text style={styles.empty}>No services recorded yet.</Text>
+            <Text style={styles.empty}>{t('records.empty')}</Text>
             <Text style={styles.emptySub}>
-              Log a service from the Home tab — it'll show up here grouped by milestone.
+              {t('records.emptySub')}
             </Text>
           </View>
         )}
@@ -213,7 +215,7 @@ export default function Records() {
                   <View style={styles.milestoneDot} />
                   <View>
                     <Text style={styles.milestoneKm}>
-                      {group.milestone === NO_KM_MILESTONE ? 'No km recorded' : `${group.milestone.toLocaleString()} KM`}
+                      {group.milestone === NO_KM_MILESTONE ? t('records.noKm') : t('records.atKm', { km: group.milestone.toLocaleString('en-US') })}
                     </Text>
                     <Text style={styles.milestoneMeta}>
                       {group.logs.length} service{group.logs.length !== 1 ? 's' : ''}

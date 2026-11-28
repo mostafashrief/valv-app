@@ -22,7 +22,7 @@ export default function UploadBooklet() {
   const handlePick = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to upload your booklet.');
+      Alert.alert(t('itemDetail.photoPermissionTitle'), t('booklet.photoPermission'));
       return;
     }
 
@@ -69,7 +69,7 @@ export default function UploadBooklet() {
 
       setDone(true);
     } catch (err) {
-      Alert.alert('Upload failed', String(err));
+      Alert.alert(t('itemDetail.uploadFailed'), String(err));
     } finally {
       setUploading(false);
     }
