@@ -9,10 +9,10 @@ import { BackButton } from '../../components/BackButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 
 const OPTIONS: { value: MileageReminderFrequency; label: string; sub: string }[] = [
-  { value: 'daily',    label: 'Every day',     sub: 'I drive a lot — I want it always accurate' },
-  { value: 'weekly',   label: 'Every week',    sub: 'Regular driver, ~1,000–2,000 km/month' },
-  { value: 'biweekly', label: 'Every 2 weeks', sub: 'Average driver, ~500–1,000 km/month' },
-  { value: 'monthly',  label: 'Once a month',  sub: 'I don\'t drive much — a monthly check is fine' },
+  { value: 'daily',    label: 'intro.freqDaily', sub: 'intro.freqDailySub' },
+  { value: 'weekly',   label: 'intro.freqWeekly', sub: 'intro.freqWeeklySub' },
+  { value: 'biweekly', label: 'intro.freqBiweekly', sub: 'intro.freqBiweeklySub' },
+  { value: 'monthly',  label: 'intro.freqMonthly', sub: 'intro.freqMonthlySub' },
 ];
 
 export default function QuizDriving() {
@@ -31,9 +31,9 @@ export default function QuizDriving() {
       <BackButton />
       <View style={styles.content}>
         <Text style={styles.step}>5 / 5</Text>
-        <Text style={styles.title}>How often should we remind you to update your mileage?</Text>
+        <Text style={styles.title}>{t('intro.freqTitle')}</Text>
         <Text style={styles.subtitle}>
-          The more you drive, the more often you should update — it keeps your reminders accurate.
+          {t('intro.freqSub')}
         </Text>
 
         <View style={styles.options}>
@@ -45,9 +45,9 @@ export default function QuizDriving() {
             >
               <View style={styles.optionInner}>
                 <Text style={[styles.optionLabel, selected === o.value && styles.optionLabelActive]}>
-                  {o.label}
+                  {t(o.label)}
                 </Text>
-                <Text style={styles.optionSub}>{o.sub}</Text>
+                <Text style={styles.optionSub}>{t(o.sub)}</Text>
               </View>
               {selected === o.value && <Text style={styles.check}>✓</Text>}
             </Pressable>
@@ -56,7 +56,7 @@ export default function QuizDriving() {
       </View>
 
       <View style={styles.footer}>
-        <Button label="Finish →" onPress={handleNext} disabled={!selected} />
+        <Button label="{t('intro.finish')}" onPress={handleNext} disabled={!selected} />
       </View>
     </SafeAreaView>
   );

@@ -218,12 +218,12 @@ export default function Profile() {
         <Pressable style={styles.deleteAccountBtn} onPress={handleDeleteAccount} disabled={deletingAccount}>
           {deletingAccount
             ? <ActivityIndicator color={colors.steel} size="small" />
-            : <Text style={styles.deleteAccountText}>Delete Account</Text>
+            : <Text style={styles.deleteAccountText}>{t('profile.deleteAccount')}</Text>
           }
         </Pressable>
 
         <Pressable style={styles.privacyBtn} onPress={() => Linking.openURL('https://www.carvalv.com/privacy')}>
-          <Text style={styles.privacyText}>Privacy Policy</Text>
+          <Text style={styles.privacyText}>{t('profile.privacy')}</Text>
         </Pressable>
 
       </ScrollView>

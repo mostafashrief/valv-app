@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, ScrollView, Pressable,
@@ -55,6 +56,7 @@ function Chip({
 }
 
 export default function CarDetailsStep() {
+  const { t } = useTranslation();
   const { setDraft } = useOnboarding();
   const { draft: quizDraft } = useQuiz();
   const isInitialQuiz = !!quizDraft.firstName;
@@ -111,11 +113,11 @@ export default function CarDetailsStep() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.step}>2 / 5</Text>
-        <Text style={styles.title}>Your car</Text>
-        <Text style={styles.sub}>Tell us what you drive.</Text>
+        <Text style={styles.title}>{t('setup.yourCar')}</Text>
+        <Text style={styles.sub}>{t('setup.whatYouDrive')}</Text>
 
         {/* ── Brand ── */}
-        <SectionLabel label="Brand" />
+        <SectionLabel label={t('setup.brand')} />
         <View style={styles.chipRow}>
           {CAR_BRANDS_SEED.map((b) => (
             <Chip
@@ -129,14 +131,14 @@ export default function CarDetailsStep() {
             style={[styles.chip, styles.chipSuggest]}
             onPress={() => router.push('/onboarding/suggest')}
           >
-            <Text style={[styles.chipText, { color: colors.orange }]}>My car isn't here →</Text>
+            <Text style={[styles.chipText, { color: colors.orange }]}>{t('setup.carMissingArrow')}</Text>
           </Pressable>
         </View>
 
         {/* ── Model ── */}
         {brand !== '' && (
           <>
-            <SectionLabel label="Model" />
+            <SectionLabel label={t('setup.model')} />
             <View style={styles.chipRow}>
               {models.map((m) => (
                 <Chip
@@ -153,7 +155,7 @@ export default function CarDetailsStep() {
         {/* ── Year ── */}
         {model !== '' && (
           <>
-            <SectionLabel label="Year" />
+            <SectionLabel label={t('setup.year')} />
             <View style={styles.chipRow}>
               {years.map((y) => (
                 <Chip
@@ -170,7 +172,7 @@ export default function CarDetailsStep() {
         {/* ── Mileage ── */}
         {year != null && (
           <>
-            <SectionLabel label="Current mileage (km)" />
+            <SectionLabel label={t('setup.mileage')} />
             <TextInput
               style={styles.mileageInput}
               keyboardType="number-pad"
@@ -185,7 +187,7 @@ export default function CarDetailsStep() {
 
         <View style={styles.footer}>
           <Button
-            label="Next →"
+            label={t('setup.next')}
             onPress={handleNext}
             disabled={!isValid}
             loading={loading}

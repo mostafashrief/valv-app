@@ -32,8 +32,8 @@ export default function ModelStep() {
         ListFooterComponent={
           <View style={styles.footerWrap}>
             <Pressable style={styles.suggestRow} onPress={() => router.push('/onboarding/suggest')}>
-              <Text style={styles.suggestText}>My model isn't here</Text>
-              <Text style={styles.suggestSub}>Suggest it — we'll add it</Text>
+              <Text style={styles.suggestText}>{t('setup.modelMissing')}</Text>
+              <Text style={styles.suggestSub}>{t('setup.suggestIt')}</Text>
             </Pressable>
           </View>
         }

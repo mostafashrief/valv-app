@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, Pressable, StyleSheet, FlatList, Alert, ActivityIndicator,
@@ -11,6 +12,7 @@ import { colors, radii, spacing, typography } from '../../constants/theme';
 const MILESTONE_STEP = 10000;
 
 export default function ServicesStep() {
+  const { t } = useTranslation();
   const allItems = getPendingItems();
   const currentKm = getPendingCurrentKm();
   const lastMilestone = Math.floor(currentKm / MILESTONE_STEP) * MILESTONE_STEP;
@@ -33,7 +35,7 @@ export default function ServicesStep() {
     setChecked((prev) => ({ ...prev, [name]: !prev[name] }));
 
   const handleConfirm = async () => {
-    if (allItems.length === 0) { router.replace('/quiz/ownership'); return; }
+    if (allItems.length === 0) { router.replace('/(tabs)'); return; }
     setSaving(true);
 
     const milestoneInserts = milestoneItems.map((item) => {
@@ -49,9 +51,10 @@ export default function ServicesStep() {
 
     const { error } = await supabase.from('maintenance_items').insert(toInsert as any);
     setSaving(false);
-    if (error) { Alert.alert('Error', error.message); return; }
+    if (error) { Alert.alert(t('errors.generic'), error.message); return; }
     clearPendingItems();
-    router.replace('/quiz/ownership');
+    // Was '/quiz/ownership', a screen that doesn't exist: adding a second car dead-ended.
+    router.replace('/(tabs)');
   };
 
   const doneCount = Object.values(checked).filter(Boolean).length;
@@ -68,7 +71,7 @@ export default function ServicesStep() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.label}>Last service</Text>
+        <Text style={styles.label}>{t('setup.lastService')}</Text>
         <Text style={styles.title}>
           What was done at{'\n'}{lastMilestone.toLocaleString()} km?
         </Text>
@@ -95,28 +98,28 @@ export default function ServicesStep() {
               <View style={styles.rowText}>
                 <Text style={[styles.rowName, isDone && styles.rowNameDone]}>{item.name}</Text>
                 <Text style={styles.rowSub}>
-                  {isDone ? `Logged — due again at ${((item.last_done_at_km ?? 0) + (item.interval_km ?? 0)).toLocaleString()} km` : 'Not logged — will show as overdue'}
+                  {isDone ? t('setup.loggedDueAgain', { km: ((item.last_done_at_km ?? 0) + (item.interval_km ?? 0)).toLocaleString('en-US') }) : t('setup.notLogged')}
                 </Text>
               </View>
             </Pressable>
           );
         }}
         ListFooterComponent={
-          <Text style={styles.uploadText}>📎  Have receipts? Upload them from the Records tab after setup.</Text>
+          <Text style={styles.uploadText}>{t('setup.receiptsLater')}</Text>
         }
       />
 
       <View style={styles.footer}>
         {doneCount < milestoneItems.length && (
           <Text style={styles.noneNote}>
-            {milestoneItems.length - doneCount} item{milestoneItems.length - doneCount > 1 ? 's' : ''} will show as overdue.
+            {t('setup.notLoggedCount', { count: milestoneItems.length - doneCount })}
           </Text>
         )}
         <Pressable style={styles.confirmBtn} onPress={handleConfirm} disabled={saving}>
           {saving
             ? <ActivityIndicator color={colors.engineBlack} />
             : <Text style={styles.confirmText}>
-                {doneCount === milestoneItems.length ? 'All done — open my plan →' : `Done (${doneCount}/${milestoneItems.length}) — open my plan →`}
+                {doneCount === milestoneItems.length ? t('setup.allDoneOpen') : t('setup.doneCountOpen', { done: doneCount, total: milestoneItems.length })}
               </Text>
           }
         </Pressable>

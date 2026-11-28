@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, Pressable,
@@ -37,6 +38,7 @@ const ALL_WORLD_BRANDS = [
 ].sort();
 
 export default function SuggestStep() {
+  const { t } = useTranslation();
   const { session } = useAuth();
   const [appBrands, setAppBrands] = useState<string[]>([]);
   const [loadingBrands, setLoadingBrands] = useState(true);
@@ -76,7 +78,7 @@ export default function SuggestStep() {
     });
     setSaving(false);
     if (error) {
-      Alert.alert('Error', 'Could not send suggestion. Please try again.');
+      Alert.alert(t('errors.generic'), t('setup.suggestFailed'));
       return;
     }
     setDone(true);
@@ -87,17 +89,17 @@ export default function SuggestStep() {
       <SafeAreaView style={styles.container}>
         <View style={styles.content}>
           <Pressable onPress={() => router.back()} style={styles.back}>
-            <Text style={styles.backText}>← Back</Text>
+            <Text style={styles.backText}>{t('setup.back')}</Text>
           </Pressable>
           <View style={styles.successBox}>
-            <Text style={styles.successTitle}>Got it — thanks.</Text>
+            <Text style={styles.successTitle}>{t('setup.suggestThanks')}</Text>
             <Text style={styles.successSub}>
               We've noted {selected}. We'll add it as soon as we have the official dealer schedule.
             </Text>
           </View>
         </View>
         <View style={styles.footer}>
-          <Button label="Back to car selection" onPress={() => router.back()} />
+          <Button label="{t('setup.backToCars')}" onPress={() => router.back()} />
         </View>
       </SafeAreaView>
     );
@@ -107,17 +109,17 @@ export default function SuggestStep() {
     <SafeAreaView style={styles.container}>
       <View style={styles.topSection}>
         <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('setup.back')}</Text>
         </Pressable>
-        <Text style={styles.label}>NOT LISTED YET</Text>
-        <Text style={styles.title}>Which brand is your car?</Text>
+        <Text style={styles.label}>{t('setup.notListed')}</Text>
+        <Text style={styles.title}>{t('setup.whichBrand')}</Text>
         <Text style={styles.sub}>
-          We're adding brands monthly — suggest yours and we'll prioritize it.
+          {t('setup.addingBrands')}
         </Text>
 
         <TextInput
           style={styles.searchInput}
-          placeholder="Search brands…"
+          placeholder={t('setup.searchBrands')}
           placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={(v) => { setQuery(v); setSelected(null); }}

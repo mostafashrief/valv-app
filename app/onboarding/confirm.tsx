@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../lib/i18n';
 import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { router } from 'expo-router';
@@ -21,11 +23,11 @@ function getTransmissionLabel(brand: string | undefined, transmission: Transmiss
       return '7-Speed DSG';
     case 'automatic':
       if (brand === 'Volkswagen' || brand === 'Audi') return '8-Speed Automatic (ZF)';
-      return 'Automatic';
+      return i18n.t('setup.gbAutomatic');
     case 'cvt':
-      return 'CVT (Continuously Variable)';
+      return i18n.t('setup.gbCvt');
     case 'manual':
-      return 'Manual Gearbox';
+      return i18n.t('setup.gbManual');
   }
 }
 
@@ -40,6 +42,7 @@ function ConfirmRow({
   confirmed: boolean;
   onToggle: (val: boolean) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.row}>
       <View style={styles.rowLeft}>
@@ -51,13 +54,13 @@ function ConfirmRow({
           style={[styles.toggle, confirmed && styles.toggleActive]}
           onPress={() => onToggle(true)}
         >
-          <Text style={[styles.toggleText, confirmed && styles.toggleTextActive]}>Yes</Text>
+          <Text style={[styles.toggleText, confirmed && styles.toggleTextActive]}>{t('common.yes')}</Text>
         </Pressable>
         <Pressable
           style={[styles.toggle, !confirmed && styles.toggleNo]}
           onPress={() => onToggle(false)}
         >
-          <Text style={[styles.toggleText, !confirmed && styles.toggleTextNo]}>No</Text>
+          <Text style={[styles.toggleText, !confirmed && styles.toggleTextNo]}>{t('common.no')}</Text>
         </Pressable>
       </View>
     </View>
@@ -65,6 +68,7 @@ function ConfirmRow({
 }
 
 export default function ConfirmStep() {
+  const { t } = useTranslation();
   const { draft, setDraft } = useOnboarding();
 
   // Default to false (needs confirmation) when data was inferred — avoids silently
@@ -90,19 +94,19 @@ export default function ConfirmStep() {
     <OnboardingShell
       step={3}
       totalSteps={5}
-      title={`We know your ${carLabel}.`}
-      subtitle="Just confirm these match — we pulled them from the official dealer schedule."
-      footer={<Button label="Looks right" onPress={handleNext} />}
+      title={t('setup.weKnowCar', { car: carLabel })}
+      subtitle={t('setup.confirmSub')}
+      footer={<Button label={t('setup.looksRight')} onPress={handleNext} />}
     >
       <ScrollView showsVerticalScrollIndicator={false}>
         <ConfirmRow
-          question="Transmission"
+          question={t('setup.qTransmission')}
           detail={getTransmissionLabel(draft.brand, transmission as TransmissionType)}
           confirmed={transmissionOk}
           onToggle={(val) => setTransmissionOk(val)}
         />
         <ConfirmRow
-          question="Timing system"
+          question={t('setup.qTiming')}
           detail={TIMING_LABELS[timingSystem as TimingSystemType] ?? timingSystem}
           confirmed={timingOk}
           onToggle={(val) => setTimingOk(val)}
@@ -110,7 +114,7 @@ export default function ConfirmStep() {
 
         {(!transmissionOk || !timingOk) && (
           <Text style={styles.hint}>
-            Got it — tap "Looks right" and you can pick the correct one yourself.
+            {t('setup.confirmHint')}
           </Text>
         )}
       </ScrollView>
