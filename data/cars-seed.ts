@@ -43,6 +43,18 @@ export const CAR_BRANDS_SEED: CarBrandSeed[] = [
     ],
   },
   {
+    brand: 'Nissan',
+    models: ['Sunny', 'Sentra', 'Qashqai', 'X-Trail'],
+  },
+  {
+    brand: 'Hyundai',
+    models: ['Elantra', 'Tucson'],
+  },
+  {
+    brand: 'Kia',
+    models: ['Sportage', 'Cerato', 'Picanto'],
+  },
+  {
     brand: 'CUPRA',
     models: ['Leon', 'Terramar'],
   },
@@ -92,6 +104,18 @@ export const CAR_BRANDS_SEED: CarBrandSeed[] = [
 // Year ranges covered by official maintenance schedules.
 // Users can only pick years within these bounds — no schedule exists outside them.
 export const MODEL_YEAR_RANGES: ModelYearRange[] = [
+  // Nissan: Middle East Warranty & Maintenance Booklet (2021). Qashqai J11 / X-Trail T32 only.
+  { brand: 'Nissan', model: 'Sunny',   yearFrom: 2014, yearTo: null },
+  { brand: 'Nissan', model: 'Sentra',  yearFrom: 2013, yearTo: null },
+  { brand: 'Nissan', model: 'Qashqai', yearFrom: 2014, yearTo: 2021 },
+  { brand: 'Nissan', model: 'X-Trail', yearFrom: 2014, yearTo: 2022 },
+  // Hyundai: owner's manual CN7 / NX4 (except Europe, Middle East rows)
+  { brand: 'Hyundai', model: 'Elantra', yearFrom: 2021, yearTo: null },
+  { brand: 'Hyundai', model: 'Tucson',  yearFrom: 2021, yearTo: null },
+  // Kia: owner's manual NQ5 / BD / JA (except Europe, Middle East rows)
+  { brand: 'Kia', model: 'Sportage', yearFrom: 2022, yearTo: null },
+  { brand: 'Kia', model: 'Cerato',   yearFrom: 2019, yearTo: null },
+  { brand: 'Kia', model: 'Picanto',  yearFrom: 2017, yearTo: null },
   // Toyota
   { brand: 'Toyota', model: 'Corolla',             yearFrom: 2007, yearTo: null  },
   { brand: 'Toyota', model: 'Yaris',               yearFrom: 2006, yearTo: null  },

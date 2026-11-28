@@ -26,10 +26,19 @@ async function inferEngineConfig(brand: string, model: string) {
   if (!data || data.length === 0) return null;
   const names = data.map((r: any) => r.name.toLowerCase());
 
+  // Only infer the gearbox when the schedule covers a single type. Schedules that
+  // list several (e.g. Nissan: CVT fluid + manual transmission oil) return null so
+  // the user picks theirs on the engine step instead of being assumed CVT.
+  const has = {
+    dsg: names.some((n: string) => n.includes('dsg') || n.includes('dct')),
+    cvt: names.some((n: string) => n.includes('cvt')),
+    manual: names.some((n: string) => n.includes('gearbox oil') || n.includes('manual transmission oil')),
+  };
+  if (Object.values(has).filter(Boolean).length > 1) return null;
   let transmission: TransmissionType = 'automatic';
-  if (names.some((n: string) => n.includes('dsg') || n.includes('dct'))) transmission = 'dsg';
-  else if (names.some((n: string) => n.includes('cvt'))) transmission = 'cvt';
-  else if (names.some((n: string) => n.includes('gearbox oil'))) transmission = 'manual';
+  if (has.dsg) transmission = 'dsg';
+  else if (has.cvt) transmission = 'cvt';
+  else if (has.manual) transmission = 'manual';
 
   const timingSystem: TimingSystemType = names.some((n: string) =>
     n.includes('timing belt'),
