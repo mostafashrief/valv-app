@@ -43,12 +43,17 @@ function calcStatus(item: MaintenanceItem, currentKm: number): 'overdue' | 'dueS
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
-  // Sends pushes to every user, so only the scheduler may call it: it must send
-  // the service-role key (or CRON_SECRET). The public anon key is rejected.
+  // Sends pushes to every user, so only the scheduler may call it. The cron job
+  // sends a new-style secret key (sb_secret_…), which isn't the legacy
+  // SUPABASE_SERVICE_ROLE_KEY env value, so ask Auth directly: only secret /
+  // service-role keys may list users. The public anon key gets 401/403.
   const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const cronSecret = Deno.env.get('CRON_SECRET');
-  const allowed = bearer === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    || (cronSecret && req.headers.get('x-cron-secret') === cronSecret);
+  const adminCheck = bearer
+    ? await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/admin/users?per_page=1`, {
+        headers: { apikey: bearer, Authorization: `Bearer ${bearer}` },
+      })
+    : null;
+  const allowed = adminCheck?.ok === true;
   if (!allowed) return new Response('Unauthorized', { status: 401, headers: cors });
 
   const supabase = createClient(
@@ -59,7 +64,9 @@ Deno.serve(async (req) => {
   // Fetch all profiles that have a push token
   const { data: profiles, error: profilesErr } = await supabase
     .from('profiles')
-    .select('id, push_token')
+    // profiles is keyed by user_id; selecting 'id' made every run fail with
+    // "column profiles.id does not exist", so no push was ever sent.
+    .select('user_id, push_token')
     .not('push_token', 'is', null);
 
   if (profilesErr) {
@@ -74,7 +81,7 @@ Deno.serve(async (req) => {
     const { data: cars } = await supabase
       .from('cars')
       .select('id, current_mileage_km')
-      .eq('user_id', profile.id)
+      .eq('user_id', profile.user_id)
       .limit(1);
 
     if (!cars || cars.length === 0) continue;
