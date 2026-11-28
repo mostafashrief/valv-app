@@ -31,14 +31,20 @@ export function CarProvider({ children }: { children: React.ReactNode }) {
   const [activeCar, setActiveCarState] = useState<Car | null>(null);
 
   const reloadCars = async () => {
-    if (!session?.user) return;
+    if (!session?.user) {
+      // Signed out (or switched account): drop the previous user's cars so they
+      // never show up for the next account on this device.
+      setCars([]);
+      setActiveCarState(null);
+      return;
+    }
     const { data } = await supabase
       .from('cars')
       .select('id, brand, model, year, current_mileage_km')
       .eq('user_id', session.user.id)
       .order('created_at', { ascending: false });
 
-    if (!data?.length) return;
+    if (!data?.length) { setCars([]); setActiveCarState(null); return; }
     setCars(data as Car[]);
 
     const storedId = await AsyncStorage.getItem('active_car_id');
@@ -51,7 +57,7 @@ export function CarProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem('active_car_id', car.id);
   };
 
-  useEffect(() => { reloadCars(); }, [session]);
+  useEffect(() => { reloadCars(); }, [session?.user?.id]);
 
   return (
     <CarContext.Provider value={{ cars, activeCar, setActiveCar, reloadCars }}>

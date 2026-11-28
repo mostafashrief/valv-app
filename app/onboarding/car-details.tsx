@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 import { CAR_BRANDS_SEED, MODEL_YEAR_RANGES } from '../../data/cars-seed';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import type { TransmissionType, TimingSystemType } from '../../types/car';
+import { parseUserInt } from '../../lib/numbers';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -72,7 +73,7 @@ export default function CarDetailsStep() {
   const yearTo    = yearRange?.yearTo   ?? CURRENT_YEAR;
   const years     = Array.from({ length: yearTo - yearFrom + 1 }, (_, i) => yearTo - i);
 
-  const mileage   = parseInt(km.replace(/,/g, ''), 10);
+  const mileage   = parseUserInt(km);
   const isValid   = !!brand && !!model && year != null && !Number.isNaN(mileage) && mileage >= 0;
 
   const handleNext = async () => {

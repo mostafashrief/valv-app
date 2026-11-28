@@ -8,6 +8,7 @@ import { useOnboarding } from '../../lib/onboarding-context';
 import { supabase } from '../../lib/supabase';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import type { TransmissionType, TimingSystemType } from '../../types/car';
+import { parseUserInt } from '../../lib/numbers';
 
 async function inferEngineConfig(brand: string, model: string, year: number) {
   const { data } = await supabase
@@ -40,7 +41,7 @@ export default function MileageStep() {
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const mileage = parseInt(value.replace(/,/g, ''), 10);
+  const mileage = parseUserInt(value);
   const isValid = !Number.isNaN(mileage) && mileage >= 0;
 
   const handleNext = async () => {

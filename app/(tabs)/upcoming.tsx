@@ -7,6 +7,9 @@ import { useRouter } from 'expo-router';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { useCar } from '../../lib/car-context';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { getItemAction, type ItemAction } from '../../lib/maintenance';
 
 const MILESTONE_STEP = 10000;
 
@@ -27,6 +30,7 @@ interface DisplayItem {
   dueLabel: string;
   overdueKm: number | null;    // positive = overdue by this many km
   overdueDays: number | null;  // positive = overdue by this many days
+  action: ItemAction;
 }
 
 interface Section {
@@ -37,7 +41,8 @@ interface Section {
   data: DisplayItem[];
 }
 
-function computeItems(rows: RawItem[], currentKm: number): Section[] {
+function computeItems(rows: RawItem[], currentKm: number, t: TFunction): Section[] {
+  const fmt = (n: number) => Math.abs(n).toLocaleString('en-US');
   const lastMilestone = Math.floor(currentKm / MILESTONE_STEP) * MILESTONE_STEP;
   const nextMilestone = lastMilestone + MILESTONE_STEP;
   const nextNextMilestone = nextMilestone + MILESTONE_STEP;
@@ -59,12 +64,13 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
         name: row.name,
         dueAtKm: null,
         dueLabel: daysLeft <= 0
-          ? `Overdue by ${Math.abs(daysLeft)} days`
+          ? t('status.overdueDays', { count: Math.abs(daysLeft) })
           : daysLeft < 30
-            ? `${daysLeft} days left`
-            : `~${Math.round(daysLeft / 30)} months left`,
+            ? t('status.leftDays', { count: daysLeft })
+            : t('upcoming.monthsLeft', { count: Math.round(daysLeft / 30) }),
         overdueKm: null,
         overdueDays: daysLeft <= 0 ? Math.abs(daysLeft) : null,
+        action: getItemAction(row.name),
       };
 
       if (daysLeft <= 0) carried.push(item);
@@ -75,9 +81,12 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
 
     if (row.interval_km == null) continue;
 
-    // last_done_at_km null = never done, treat as overdue from 0
-    const baseline = row.last_done_at_km ?? 0;
-    const dueAtKm = baseline + row.interval_km;
+    // Never logged: due at the next schedule milestone (same rule as Home, see
+    // lib/maintenance.ts). Treating it as "done at 0 km" made a 37,000 km car
+    // show oil as 27,000 km overdue.
+    const dueAtKm = row.last_done_at_km != null
+      ? row.last_done_at_km + row.interval_km
+      : Math.ceil((currentKm + 1) / row.interval_km) * row.interval_km;
     const kmLeft = dueAtKm - currentKm;
 
     const item: DisplayItem = {
@@ -85,10 +94,11 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
       name: row.name,
       dueAtKm,
       dueLabel: kmLeft <= 0
-        ? `Overdue by ${Math.abs(kmLeft).toLocaleString()} km`
-        : `Due at ${dueAtKm.toLocaleString()} km`,
+        ? t('status.overdueKm', { km: fmt(kmLeft) })
+        : t('upcoming.dueAt', { km: fmt(dueAtKm) }),
       overdueKm: kmLeft <= 0 ? Math.abs(kmLeft) : null,
       overdueDays: null,
+      action: getItemAction(row.name),
     };
 
     if (dueAtKm <= lastMilestone) {
@@ -114,8 +124,8 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
   if (carried.length) {
     sections.push({
       key: 'carried',
-      title: `CARRIED FROM ${lastMilestone.toLocaleString()} KM`,
-      subtitle: 'These were due at your last milestone and haven\'t been logged.',
+      title: t('upcoming.carriedTitle', { km: fmt(lastMilestone) }),
+      subtitle: t('upcoming.carriedSub'),
       accent: colors.overdue,
       data: sort(carried),
     });
@@ -124,8 +134,8 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
   if (next.length) {
     sections.push({
       key: 'next',
-      title: `AT ${nextMilestone.toLocaleString()} KM`,
-      subtitle: `${(nextMilestone - currentKm).toLocaleString()} km away — your next pit stop.`,
+      title: t('upcoming.atKm', { km: fmt(nextMilestone) }),
+      subtitle: t('upcoming.nextSub', { km: fmt(nextMilestone - currentKm) }),
       accent: colors.orange,
       data: sort(next),
     });
@@ -134,8 +144,8 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
   if (after.length) {
     sections.push({
       key: 'after',
-      title: `AT ${nextNextMilestone.toLocaleString()} KM`,
-      subtitle: `${(nextNextMilestone - currentKm).toLocaleString()} km away — plan ahead.`,
+      title: t('upcoming.atKm', { km: fmt(nextNextMilestone) }),
+      subtitle: t('upcoming.afterSub', { km: fmt(nextNextMilestone - currentKm) }),
       accent: colors.dueSoon,
       data: sort(after),
     });
@@ -145,6 +155,7 @@ function computeItems(rows: RawItem[], currentKm: number): Section[] {
 }
 
 export default function PitStop() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { activeCar } = useCar();
   const [sections, setSections] = useState<Section[]>([]);
@@ -163,16 +174,16 @@ export default function PitStop() {
       .from('maintenance_items')
       .select('*')
       .eq('car_id', activeCar.id);
-    setSections(computeItems(data ?? [], activeCar.current_mileage_km));
+    setSections(computeItems(data ?? [], activeCar.current_mileage_km, t));
     setLoading(false);
-  }, [activeCar]);
+  }, [activeCar, t]);
 
   useEffect(() => { load(); }, [load]);
 
   if (!activeCar) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
-        <Text style={styles.empty}>No car selected.</Text>
+        <Text style={styles.empty}>{t('upcoming.noCar')}</Text>
       </SafeAreaView>
     );
   }
@@ -189,28 +200,28 @@ export default function PitStop() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.label}>PIT STOP</Text>
+            <Text style={styles.label}>{t('upcoming.label')}</Text>
             <Text style={styles.title}>
               {activeCar.brand} {activeCar.model}
             </Text>
             <View style={styles.meterRow}>
               <View style={styles.meterBlock}>
                 <Text style={styles.meterValue}>{currentKm.toLocaleString()}</Text>
-                <Text style={styles.meterLabel}>current km</Text>
+                <Text style={styles.meterLabel}>{t('upcoming.currentKm')}</Text>
               </View>
               <View style={styles.meterDivider} />
               <View style={styles.meterBlock}>
                 <Text style={[styles.meterValue, { color: colors.orange }]}>
                   {nextMilestone.toLocaleString()}
                 </Text>
-                <Text style={styles.meterLabel}>next stop</Text>
+                <Text style={styles.meterLabel}>{t('upcoming.nextStop')}</Text>
               </View>
               <View style={styles.meterDivider} />
               <View style={styles.meterBlock}>
                 <Text style={[styles.meterValue, { color: colors.orange }]}>
                   {kmToNext.toLocaleString()}
                 </Text>
-                <Text style={styles.meterLabel}>km away</Text>
+                <Text style={styles.meterLabel}>{t('upcoming.kmAway')}</Text>
               </View>
             </View>
           </View>
@@ -233,7 +244,10 @@ export default function PitStop() {
             onPress={() => router.push(`/item/${item.id}`)}
           >
             <View style={styles.cardLeft}>
-              <Text style={styles.cardName}>{item.name}</Text>
+              <Text style={[styles.actionTag, { color: item.action === 'inspect' ? colors.actionInspect : colors.actionReplace }]}>
+                {item.action === 'inspect' ? t('home.actionInspect') : t('home.actionReplace')}
+              </Text>
+              <Text style={[styles.cardName, item.action === 'inspect' && { fontWeight: '500' }]}>{item.name}</Text>
               <Text style={[styles.cardDue, { color: section.accent }]}>
                 {item.dueLabel}
               </Text>
@@ -249,7 +263,7 @@ export default function PitStop() {
           <View style={styles.emptyWrap}>
             {loading
               ? <ActivityIndicator color={colors.orange} size="large" />
-              : <Text style={styles.empty}>All clear — nothing due at your next two stops.</Text>
+              : <Text style={styles.empty}>{t('upcoming.allClear')}</Text>
             }
           </View>
         }
@@ -259,6 +273,7 @@ export default function PitStop() {
 }
 
 const styles = StyleSheet.create({
+  actionTag: { ...typography.label, fontSize: 10, letterSpacing: 0.4, marginBottom: 2 },
   container: { flex: 1, backgroundColor: colors.background },
   center:    { justifyContent: 'center', alignItems: 'center' },
   list:      { paddingBottom: spacing.xxl },

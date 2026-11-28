@@ -10,8 +10,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { useCar } from '../../lib/car-context';
+import { useAuth } from '../../lib/auth-context';
 import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../../lib/maintenance';
 import { scheduleMaintenceNotifications } from '../../lib/notifications';
+import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 
 const STATUS_COLOR: Record<MaintenanceStatus, string> = {
@@ -32,9 +34,9 @@ interface ItemRow {
   source: 'estimated' | 'verified';
 }
 
-function sourceBadge(source: string): { label: string; color: string } | null {
-  if (source === 'estimated') return { label: 'Est.', color: '#888' };
-  if (source && source !== 'verified') return { label: `${source} Official`, color: '#2EC4B6' };
+function sourceBadge(source: string, t: (k: string, o?: any) => string): { label: string; color: string } | null {
+  if (source === 'estimated') return { label: t('home.sourceEstimated'), color: colors.textMuted };
+  if (source && source !== 'verified') return { label: t('home.sourceOfficial', { brand: source }), color: colors.healthy };
   return null;
 }
 
@@ -44,15 +46,27 @@ function ItemCard({ s, onPress, statusLabel, tapLabel }: {
   statusLabel: string;
   tapLabel: string;
 }) {
+  const { t } = useTranslation();
   const accent = STATUS_COLOR[s.status];
-  const src = sourceBadge(s.item.source ?? '');
+  const src = sourceBadge(s.item.source ?? '', t);
+  const isInspect = s.action === 'inspect';
+  const actionColor = isInspect ? colors.actionInspect : colors.actionReplace;
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, { borderLeftColor: accent, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [
+        styles.card,
+        isInspect && styles.cardInspect,
+        { borderLeftColor: accent, opacity: pressed ? 0.85 : 1 },
+      ]}
       onPress={onPress}
     >
       <View style={styles.cardTop}>
-        <Text style={styles.cardName}>{s.item.name}</Text>
+        <View style={[styles.actionTag, { borderColor: actionColor + '66', backgroundColor: actionColor + (isInspect ? '1A' : '14') }]}>
+          <Text style={[styles.actionTagText, { color: actionColor }]}>
+            {isInspect ? t('home.actionInspect') : t('home.actionReplace')}
+          </Text>
+        </View>
+        <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{s.item.name}</Text>
         <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
           <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
         </View>
@@ -74,6 +88,7 @@ export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
   const { activeCar, reloadCars } = useCar();
+  const { session } = useAuth();
 
   const STATUS_LABEL: Record<MaintenanceStatus, string> = {
     overdue: t('home.statusOverdue'),
@@ -178,7 +193,7 @@ export default function Home() {
 
   const scanOdometer = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Camera access needed to scan your kilometers.'); return; }
+    if (!perm.granted) { Alert.alert(t('home.scanPermission')); return; }
 
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
@@ -193,7 +208,8 @@ export default function Home() {
 
     try {
       // Upload to Supabase Storage
-      const fileName = `odometer/${Date.now()}.jpg`;
+      // Scope uploads to the user's folder so files never collide or mix between accounts.
+      const fileName = `${session?.user.id ?? 'anon'}/odometer/${Date.now()}.jpg`;
       const response = await fetch(asset.uri);
       const blob = await response.blob();
       const arrayBuffer = await blob.arrayBuffer();
@@ -213,10 +229,10 @@ export default function Home() {
       if (km && km > 0) {
         setNewMileage(String(km));
       } else {
-        Alert.alert("Couldn't read the kilometers", "Type your kilometers manually.");
+        Alert.alert(t('home.scanUnreadable'), t('home.scanManual'));
       }
     } catch {
-      Alert.alert("Scan failed", "Type your kilometers manually.");
+      Alert.alert(t('home.scanFailed'), t('home.scanManual'));
     } finally {
       setScanning(false);
     }
@@ -224,7 +240,7 @@ export default function Home() {
 
   const saveKm = async () => {
     if (!activeCar) return;
-    const km = parseInt(newMileage.replace(/,/g, ''), 10);
+    const km = parseUserInt(newMileage);
     if (isNaN(km) || km <= 0) { Alert.alert(t('home.mileageInvalid')); return; }
     if (km < activeCar.current_mileage_km) {
       Alert.alert(t('home.mileageDownError'), t('home.mileageDownMessage', { mileage: activeCar.current_mileage_km.toLocaleString() }));
@@ -237,7 +253,7 @@ export default function Home() {
       supabase.from('mileage_logs').insert({ car_id: activeCar.id, mileage_km: km, logged_at: now }),
     ]);
     setSaving(false);
-    if (updateRes.error) { Alert.alert('Error', updateRes.error.message); return; }
+    if (updateRes.error) { Alert.alert(t('errors.generic'), updateRes.error.message); return; }
     setLogVisible(false);
     reloadCars();
     loadStreak(activeCar.id);
@@ -263,9 +279,10 @@ export default function Home() {
 
   const saveCustomItem = async () => {
     if (!activeCar) return;
-    if (!newItemName.trim()) { Alert.alert('Name required'); return; }
-    const km = newItemKm ? parseInt(newItemKm, 10) : null;
-    const days = newItemDays ? parseInt(newItemDays, 10) : null;
+    if (!newItemName.trim()) { Alert.alert(t('home.addCustomNameError')); return; }
+    const km = newItemKm ? parseUserInt(newItemKm) : null;
+    const days = newItemDays ? parseUserInt(newItemDays) : null;
+    if (Number.isNaN(km) || Number.isNaN(days)) { Alert.alert(t('home.mileageInvalid')); return; }
     if (!km && !days) { Alert.alert(t('home.addCustomIntervalError')); return; }
 
     setSaving(true);
@@ -279,7 +296,7 @@ export default function Home() {
       source: 'estimated',
     });
     setSaving(false);
-    if (err) { Alert.alert('Error', err.message); return; }
+    if (err) { Alert.alert(t('errors.generic'), err.message); return; }
     setAddVisible(false);
     setNewItemName(''); setNewItemKm(''); setNewItemDays('');
     refresh();
@@ -308,7 +325,7 @@ export default function Home() {
             {activeCar ? activeCar.current_mileage_km.toLocaleString() : '—'} km
           </Text>
           {streak > 0 && (
-            <Text style={styles.streak}>🔥 {streak} week{streak > 1 ? 's' : ''} in a row</Text>
+            <Text style={styles.streak}>🔥 {t('home.streak', { count: streak })}</Text>
           )}
         </View>
         <Pressable style={styles.logBtn} onPress={openLogKm}>
@@ -382,7 +399,7 @@ export default function Home() {
                 <Image source={{ uri: scannedPreview }} style={styles.scanPreview} resizeMode="cover" />
               ) : null}
               <Text style={styles.scanBtnText}>
-                {scanning ? '⏳ Reading kilometers…' : scannedPreview ? '📷 Retake photo' : '📷 Scan kilometers'}
+                {scanning ? t('home.scanReading') : scannedPreview ? t('home.scanRetake') : t('home.scanCta')}
               </Text>
             </Pressable>
 
@@ -486,6 +503,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderRadius: radii.md,
     borderLeftWidth: 4, padding: spacing.md, marginBottom: spacing.sm,
   },
+  // Checks sit one step back: darker surface, lighter name weight.
+  cardInspect: { backgroundColor: '#22221F' },
+  cardNameInspect: { fontWeight: '500' },
+  actionTag: {
+    borderWidth: 1, borderRadius: radii.sm,
+    paddingVertical: 2, paddingHorizontal: 6, marginRight: spacing.sm,
+  },
+  actionTagText: { ...typography.label, fontSize: 10, letterSpacing: 0.4 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardName: { ...typography.body, color: colors.text, fontWeight: '600', flex: 1 },
   badge: { borderRadius: radii.pill, paddingVertical: 2, paddingHorizontal: spacing.sm, marginLeft: spacing.sm },

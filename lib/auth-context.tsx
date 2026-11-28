@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
@@ -10,6 +11,9 @@ const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 interface AuthContextValue {
   session: Session | null;
   initializing: boolean;
+  /** Error from the Google sign-in that finishes in the background, shown by the auth screen. */
+  googleError: string | null;
+  googleLoading: boolean;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null; session?: any }>;
   signInWithApple: () => Promise<{ error: string | null }>;
@@ -24,6 +28,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   // Must be inside component, not module level — calling native modules at
   // module load time can crash before the bridge is fully ready.
@@ -49,20 +55,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  // Resolve Google token when auth session completes
+  // expo-auth-session's code exchange has no error path: if it fails, no second
+  // response ever arrives. Stop the spinner and tell the user after 20 s.
   useEffect(() => {
-    if (googleResponse?.type === 'success') {
-      const { id_token } = googleResponse.params;
-      if (id_token) {
-        supabase.auth.signInWithIdToken({ provider: 'google', token: id_token });
-      }
+    if (!googleLoading) return;
+    const timer = setTimeout(() => {
+      setGoogleLoading(false);
+      setGoogleError('Google sign-in timed out. Please try again.');
+    }, 20_000);
+    return () => clearTimeout(timer);
+  }, [googleLoading]);
+
+  // Resolve the Google token once the auth session (and the automatic code
+  // exchange) completes. The ID token arrives either in params or in
+  // `authentication`, depending on the response type. Every failure is surfaced:
+  // a silent failure here looks like "Google finishes and nothing happens".
+  useEffect(() => {
+    if (!googleResponse) return;
+    if (googleResponse.type === 'error') {
+      setGoogleLoading(false);
+      setGoogleError(googleResponse.error?.message ?? 'Google sign-in failed.');
+      return;
     }
+    if (googleResponse.type !== 'success') { setGoogleLoading(false); return; }
+
+    const idToken =
+      googleResponse.authentication?.idToken || (googleResponse.params as any)?.id_token;
+    if (!idToken) {
+      // Code exchange still running: the hook re-emits with the token.
+      if ((googleResponse.params as any)?.code && !googleResponse.authentication) return;
+      setGoogleLoading(false);
+      setGoogleError('Google did not return an ID token. Please try again.');
+      return;
+    }
+    supabase.auth
+      .signInWithIdToken({ provider: 'google', token: idToken })
+      .then(({ error }) => {
+        if (error) {
+          console.error('[auth] Google signInWithIdToken failed:', error.message);
+          setGoogleError(error.message);
+        }
+      })
+      .catch((e) => setGoogleError(String(e?.message ?? e)))
+      .finally(() => setGoogleLoading(false));
   }, [googleResponse]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
       initializing,
+      googleError,
+      googleLoading,
       signUp: async (email, password) => {
         const { error } = await supabase.auth.signUp({ email, password });
         return { error: error?.message ?? null };
@@ -80,11 +123,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             ],
           });
           if (!credential.identityToken) return { error: 'No identity token returned from Apple' };
-          const { error } = await supabase.auth.signInWithIdToken({
+          const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'apple',
             token: credential.identityToken,
           });
-          return { error: error?.message ?? null };
+          if (error) return { error: error.message };
+          // Apple only shares the name on the very first sign-in: store it now.
+          const given = credential.fullName?.givenName;
+          const family = credential.fullName?.familyName;
+          if (data.user && (given || family)) {
+            await supabase.auth.updateUser({
+              data: { first_name: given ?? undefined, last_name: family ?? undefined },
+            }).catch(() => {});
+          }
+          return { error: null };
         } catch (e: any) {
           if (e.code === 'ERR_REQUEST_CANCELED') return { error: null };
           return { error: String(e.message ?? e) };
@@ -92,11 +144,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       signInWithGoogle: async () => {
         if (!GOOGLE_IOS_CLIENT_ID) return { error: 'Google Sign In is not configured.' };
+        setGoogleError(null);
         try {
           const result = await promptGoogleAsync();
           if (result.type === 'cancel' || result.type === 'dismiss') return { error: null };
           if (result.type === 'error') return { error: result.error?.message ?? 'Google sign-in failed' };
-          // Success is handled by the googleResponse useEffect above
+          // Success: the googleResponse effect above exchanges the token with Supabase.
+          setGoogleLoading(true);
           return { error: null };
         } catch (e: any) {
           return { error: String(e.message ?? e) };
@@ -115,10 +169,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: error?.message ?? null };
       },
       signOut: async () => {
-        await supabase.auth.signOut();
+        // 'local' always clears the session on this device, even offline or when
+        // the server call fails. The default ('global') keeps the session on a
+        // network error, and AuthGate then routes the user straight back in.
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) console.error('[auth] signOut failed:', error.message);
+        setSession(null);
+        await AsyncStorage.removeItem('active_car_id').catch(() => {});
       },
     }),
-    [session, initializing, promptGoogleAsync],
+    [session, initializing, googleError, googleLoading, promptGoogleAsync],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,11 +1,27 @@
+import i18n from './i18n';
 import type { MaintenanceItem, MaintenanceStatus } from '../types/car';
+
+export type ItemAction = 'replace' | 'inspect';
 
 export interface MaintenanceItemStatus {
   item: MaintenanceItem;
   status: MaintenanceStatus;
+  action: ItemAction;
   kmRemaining: number | null;
   daysRemaining: number | null;
+  /** True when the user never logged this item, so "due" is the next schedule milestone. */
+  noHistory: boolean;
   overdueLine: string; // one-liner shown in the card
+}
+
+// Dealer schedules mix parts you replace (oil, filters, plugs) with things the
+// workshop only looks at ("Brake system check"). They need different weight in
+// the UI, so classify by name. "Engine oil & inspection" is a replacement:
+// it matches "oil", and "inspection" alone is not treated as a check.
+const INSPECT_PATTERN = /\b(check|checks|inspect)\b|فحص|كشف/i;
+
+export function getItemAction(name: string): ItemAction {
+  return INSPECT_PATTERN.test(name) ? 'inspect' : 'replace';
 }
 
 export function calcItemStatus(
@@ -13,12 +29,20 @@ export function calcItemStatus(
   currentKm: number,
 ): MaintenanceItemStatus {
   const today = new Date();
+  const noHistory = item.lastDoneAtKm == null && item.lastDoneAtDate == null;
 
   // ── Mileage-based ────────────────────────────────────────────────────────────
   let kmRemaining: number | null = null;
-  if (item.intervalKm != null && item.lastDoneAtKm != null) {
-    const dueAtKm = item.lastDoneAtKm + item.intervalKm;
-    kmRemaining = dueAtKm - currentKm;
+  if (item.intervalKm != null && item.intervalKm > 0) {
+    if (item.lastDoneAtKm != null) {
+      kmRemaining = item.lastDoneAtKm + item.intervalKm - currentKm;
+    } else {
+      // Never logged: dealer schedules run on fixed milestones (10k, 20k, 30k…),
+      // so the next service is the next multiple of the interval. Without this,
+      // every new item showed "OK" with an empty line.
+      const nextMilestone = Math.ceil((currentKm + 1) / item.intervalKm) * item.intervalKm;
+      kmRemaining = nextMilestone - currentKm;
+    }
   }
 
   // ── Time-based ───────────────────────────────────────────────────────────────
@@ -30,16 +54,16 @@ export function calcItemStatus(
   }
 
   // ── Pick worst status between mileage and time axes ──────────────────────────
-  const kmStatus = resolveKmStatus(kmRemaining);
-  const timeStatus = resolveTimeStatus(daysRemaining);
-  const status = worst(kmStatus, timeStatus);
+  const status = worst(resolveKmStatus(kmRemaining), resolveTimeStatus(daysRemaining));
 
   return {
     item,
     status,
+    action: getItemAction(item.name),
     kmRemaining,
     daysRemaining,
-    overdueLine: buildLine(status, kmRemaining, daysRemaining),
+    noHistory,
+    overdueLine: buildLine(status, kmRemaining, daysRemaining, noHistory),
   };
 }
 
@@ -67,29 +91,36 @@ function worst(a: MaintenanceStatus, b: MaintenanceStatus): MaintenanceStatus {
   return STATUS_RANK[a] >= STATUS_RANK[b] ? a : b;
 }
 
+const fmt = (n: number) => Math.abs(n).toLocaleString('en-US');
+
 function buildLine(
   status: MaintenanceStatus,
   km: number | null,
   days: number | null,
+  noHistory: boolean,
 ): string {
-  if (status === 'healthy') {
+  const t = i18n.t.bind(i18n);
+  let line: string;
+  if (status === 'overdue') {
+    if (km != null && km <= 0) line = t('status.overdueKm', { km: fmt(km) });
+    else if (days != null && days <= 0) line = t('status.overdueDays', { count: Math.abs(days) });
+    else line = t('home.statusOverdue');
+  } else {
     const parts: string[] = [];
-    if (km != null) parts.push(`${km.toLocaleString()} km left`);
-    if (days != null) parts.push(`${days}d left`);
-    return parts.join(' · ');
+    if (km != null) parts.push(t('status.leftKm', { km: fmt(km) }));
+    if (days != null) parts.push(t('status.leftDays', { count: days }));
+    line = parts.join(' · ');
   }
-  if (status === 'dueSoon') {
-    const parts: string[] = [];
-    if (km != null && km > 0) parts.push(`Due in ${km.toLocaleString()} km`);
-    if (days != null && days > 0) parts.push(`${days} days`);
-    return parts.join(' · ') || 'Due soon.';
-  }
-  // overdue
-  if (km != null && km <= 0) return `Overdue by ${Math.abs(km).toLocaleString()} km.`;
-  if (days != null && days <= 0) return `Overdue by ${Math.abs(days)} days.`;
-  return 'Overdue.';
+  if (noHistory && line) line += ` · ${t('status.noRecord')}`;
+  return line;
 }
 
 export function sortByUrgency(items: MaintenanceItemStatus[]): MaintenanceItemStatus[] {
-  return [...items].sort((a, b) => STATUS_RANK[b.status] - STATUS_RANK[a.status]);
+  // Most urgent first; within the same status, the nearest one first; checks
+  // after replacements so the parts that cost money lead.
+  return [...items].sort((a, b) =>
+    STATUS_RANK[b.status] - STATUS_RANK[a.status]
+    || (a.kmRemaining ?? Infinity) - (b.kmRemaining ?? Infinity)
+    || (a.action === b.action ? 0 : a.action === 'replace' ? -1 : 1),
+  );
 }

@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import { useCar } from '../../lib/car-context';
 import { calcItemStatus } from '../../lib/maintenance';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
+import { parseUserInt, toLatinDigits } from '../../lib/numbers';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const PARSE_RECEIPT_FN = `${SUPABASE_URL}/functions/v1/parse-receipt`;
@@ -22,11 +23,12 @@ const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   dueSoon: colors.dueSoon,
   healthy: colors.healthy,
 };
-const STATUS_LABEL: Record<MaintenanceStatus, string> = {
-  overdue: 'Overdue',
-  dueSoon: 'Due soon',
-  healthy: 'OK',
+const STATUS_LABEL_KEY: Record<MaintenanceStatus, string> = {
+  overdue: 'home.statusOverdue',
+  dueSoon: 'home.statusDueSoon',
+  healthy: 'home.statusOk',
 };
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface ServiceLog {
   id: string;
@@ -100,7 +102,7 @@ export default function ItemDetail() {
   // ── Receipt upload + AI parse ─────────────────────────────────────────────
   const pickAndParseReceipt = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Permission needed', 'Allow photo access to upload receipts.'); return; }
+    if (!perm.granted) { Alert.alert(t('itemDetail.photoPermissionTitle'), t('itemDetail.photoPermission')); return; }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -113,9 +115,11 @@ export default function ItemDetail() {
     setParsing(true);
 
     try {
-      const ext = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
-      const path = `receipts/${Date.now()}.${ext}`;
+      const rawExt = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
+      const ext = rawExt === 'jpg' ? 'jpeg' : rawExt; // "image/jpg" is not a valid MIME type
       const { data: { session: s } } = await supabase.auth.getSession();
+      // Scoped to the user's folder so receipts never collide or mix between accounts.
+      const path = `${s?.user.id ?? 'anon'}/receipts/${Date.now()}.${rawExt}`;
       const uploadRes = await FileSystem.uploadAsync(
         `https://fxziatkzwpzoyhuoumxk.supabase.co/storage/v1/object/receipts/${path}`,
         asset.uri,
@@ -134,12 +138,11 @@ export default function ItemDetail() {
       setReceiptUrl(publicUrl);
 
       // Call AI parse function
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(PARSE_RECEIPT_FN, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session?.access_token}`,
+          Authorization: `Bearer ${s?.access_token}`,
         },
         body: JSON.stringify({ image_url: publicUrl }),
       });
@@ -152,7 +155,8 @@ export default function ItemDetail() {
         if (parsed.notes) setNotes(parsed.notes);
       }
     } catch (err) {
-      Alert.alert('Upload failed', String(err));
+      console.error('[receipt] upload/parse failed:', err);
+      Alert.alert(t('itemDetail.uploadFailed'), t('itemDetail.uploadFailedMessage'));
     } finally {
       setParsing(false);
     }
@@ -161,14 +165,24 @@ export default function ItemDetail() {
   // ── Save service log ──────────────────────────────────────────────────────
   const saveLog = async () => {
     if (!item || !activeCar) return;
-    const km = doneAtKm ? parseInt(doneAtKm.replace(/,/g, ''), 10) : null;
-    const cost = costEgp ? parseFloat(costEgp) : null;
+    const km = doneAtKm ? parseUserInt(doneAtKm) : null;
+    const cost = costEgp ? parseFloat(toLatinDigits(costEgp).replace(/[,\s]/g, '')) : null;
 
-    if (km !== null && isNaN(km)) { Alert.alert('Invalid km', 'Enter a valid number.'); return; }
+    if (km !== null && isNaN(km)) { Alert.alert(t('home.mileageInvalid')); return; }
+    if (cost !== null && (isNaN(cost) || cost < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
+
+    const logDate = toLatinDigits(doneAtDate.trim()) || new Date().toISOString().split('T')[0];
+    // An invalid date made `new Date(...).toISOString()` throw and the save crash.
+    if (!DATE_RE.test(logDate) || isNaN(new Date(logDate).getTime())) {
+      Alert.alert(t('itemDetail.invalidDate'));
+      return;
+    }
+    if (new Date(logDate).getTime() > Date.now() + 86_400_000) {
+      Alert.alert(t('itemDetail.futureDate'));
+      return;
+    }
 
     setSaving(true);
-
-    const logDate = doneAtDate || new Date().toISOString().split('T')[0];
 
     const logPayload = {
       done_at_km: km,
@@ -182,16 +196,32 @@ export default function ItemDetail() {
       ? supabase.from('service_logs').update(logPayload).eq('id', editingLogId)
       : supabase.from('service_logs').insert({ ...logPayload, car_id: activeCar.id, item_id: item.id });
 
-    const [{ error: logErr }, { error: itemErr }] = await Promise.all([
-      logOp,
-      supabase.from('maintenance_items').update({
-        last_done_at_km: km ?? activeCar.current_mileage_km,
-        last_done_at: new Date(logDate).toISOString(),
-      }).eq('id', item.id),
-    ]);
+    const { error: logErr } = await logOp;
+    if (logErr) { setSaving(false); Alert.alert(t('errors.generic'), logErr.message); return; }
+
+    // "Last done" = the most recent record, not whichever one was saved last.
+    // Editing an old record used to overwrite it and reset the countdown.
+    const { data: allLogs } = await supabase
+      .from('service_logs')
+      .select('done_at, done_at_km')
+      .eq('item_id', item.id)
+      .order('done_at', { ascending: false })
+      .limit(1);
+    const latest = allLogs?.[0];
+    const { error: itemErr } = await supabase.from('maintenance_items').update({
+      last_done_at_km: latest?.done_at_km ?? km ?? activeCar.current_mileage_km,
+      last_done_at: new Date(latest?.done_at ?? logDate).toISOString(),
+    }).eq('id', item.id);
+
+    // A service logged above the car's current reading means the odometer moved on.
+    if (km != null && km > activeCar.current_mileage_km) {
+      await supabase.from('cars').update({
+        current_mileage_km: km, mileage_updated_at: new Date().toISOString(),
+      }).eq('id', activeCar.id);
+    }
 
     setSaving(false);
-    if (logErr || itemErr) { Alert.alert('Error', (logErr ?? itemErr)!.message); return; }
+    if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
     setLogVisible(false);
     loadData();
     reloadCars();
@@ -221,7 +251,7 @@ export default function ItemDetail() {
           {status && (
             <View style={[styles.statusBadge, { backgroundColor: accent + '22' }]}>
               <Text style={[styles.statusBadgeText, { color: accent }]}>
-                {STATUS_LABEL[status.status]}
+                {t(STATUS_LABEL_KEY[status.status])}
               </Text>
             </View>
           )}
@@ -233,13 +263,13 @@ export default function ItemDetail() {
         <View style={[styles.statusCard, { borderLeftColor: accent }]}>
           <Text style={styles.statusLine}>{status.overdueLine || t('itemDetail.upToDate')}</Text>
           {item.intervalKm && (
-            <Text style={styles.statusSub}>Every {item.intervalKm.toLocaleString()} km</Text>
+            <Text style={styles.statusSub}>{t('itemDetail.everyKm', { km: item.intervalKm.toLocaleString('en-US') })}</Text>
           )}
           {item.intervalDays && (
-            <Text style={styles.statusSub}>Every {item.intervalDays} days</Text>
+            <Text style={styles.statusSub}>{t('itemDetail.everyDays', { count: item.intervalDays })}</Text>
           )}
           {totalSpent > 0 && (
-            <Text style={styles.statusSub}>Total spent: {totalSpent.toLocaleString()} EGP</Text>
+            <Text style={styles.statusSub}>{t('itemDetail.totalSpent', { amount: totalSpent.toLocaleString('en-US') })}</Text>
           )}
         </View>
       )}
@@ -272,7 +302,7 @@ export default function ItemDetail() {
                     <Text style={styles.logCost}>{log.cost_egp.toLocaleString()} EGP</Text>
                   )}
                   <Pressable style={styles.editBtn} onPress={() => openLog(log)}>
-                    <Text style={styles.editBtnText}>Edit</Text>
+                    <Text style={styles.editBtnText}>{t('common.edit')}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -298,7 +328,7 @@ export default function ItemDetail() {
         >
           <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.sheetTitle}>{item.name}</Text>
-            <Text style={styles.sheetSub}>{editingLogId ? 'Edit service record' : t('itemDetail.logTitle')}</Text>
+            <Text style={styles.sheetSub}>{editingLogId ? t('itemDetail.editTitle') : t('itemDetail.logTitle')}</Text>
 
             <Text style={styles.fieldLabel}>{t('itemDetail.doneAtKm')}</Text>
             <TextInput
