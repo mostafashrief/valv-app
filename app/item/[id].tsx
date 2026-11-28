@@ -15,6 +15,7 @@ import { calcItemStatus } from '../../lib/maintenance';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { parseUserInt, toLatinDigits } from '../../lib/numbers';
 import { BackChevron, Icon } from '../../components/Icon';
+import { displayItemName } from '../../lib/itemNames';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const PARSE_RECEIPT_FN = `${SUPABASE_URL}/functions/v1/parse-receipt`;
@@ -248,7 +249,7 @@ export default function ItemDetail() {
           <BackChevron />
         </Pressable>
         <View style={styles.headerInfo}>
-          <Text style={styles.itemName}>{item.name}</Text>
+          <Text style={styles.itemName}>{displayItemName(item.name)}</Text>
           {status && (
             <View style={[styles.statusBadge, { backgroundColor: accent + '22' }]}>
               <Text style={[styles.statusBadgeText, { color: accent }]}>
@@ -328,7 +329,7 @@ export default function ItemDetail() {
           style={styles.overlay}
         >
           <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>{item.name}</Text>
+            <Text style={styles.sheetTitle}>{displayItemName(item.name)}</Text>
             <Text style={styles.sheetSub}>{editingLogId ? t('itemDetail.editTitle') : t('itemDetail.logTitle')}</Text>
 
             <Text style={styles.fieldLabel}>{t('itemDetail.doneAtKm')}</Text>

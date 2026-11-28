@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { getPendingItems, getPendingCurrentKm, clearPendingItems } from '../../lib/pending-items';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { Icon } from '../../components/Icon';
+import { displayItemName } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
 
@@ -97,7 +98,7 @@ export default function ServicesStep() {
                 {isDone && <Icon name="check" size={16} color={colors.engineBlack} />}
               </View>
               <View style={styles.rowText}>
-                <Text style={[styles.rowName, isDone && styles.rowNameDone]}>{item.name}</Text>
+                <Text style={[styles.rowName, isDone && styles.rowNameDone]}>{displayItemName(item.name)}</Text>
                 <Text style={styles.rowSub}>
                   {isDone ? t('setup.loggedDueAgain', { km: ((item.last_done_at_km ?? 0) + (item.interval_km ?? 0)).toLocaleString('en-US') }) : t('setup.notLogged')}
                 </Text>

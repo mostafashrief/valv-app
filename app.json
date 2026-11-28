@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": false,
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.carvalv.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -40,13 +40,25 @@
       "expo-font",
       "expo-splash-screen",
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Carvalv uses your photos so you can attach service receipts and your service booklet to your car's maintenance history.",
+          "cameraPermission": "Carvalv uses the camera to scan your odometer reading and photograph service receipts.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
       "router": {},
       "eas": {
         "projectId": "109af56a-7ad6-4141-8724-ab52da871b8b"
       }
+    },
+    "locales": {
+      "ar": "./locales/ios/ar.json",
+      "en": "./locales/ios/en.json"
     }
   }
 }
