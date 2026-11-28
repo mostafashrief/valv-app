@@ -68,7 +68,7 @@ app/
     profile.tsx          — Cars, switch active car, language toggle, sign out, delete account
   item/[id].tsx          — Item detail: service history, log service, receipt upload + AI parse
   item/upload-booklet.tsx — Upload service booklet
-  paywall.tsx            — RevenueCat paywall (1-month trial, 29.99 EGP/mo, 249.99 EGP/yr)
+  paywall.tsx            — RevenueCat paywall (3-month trial, 29.99 EGP/mo, 249.99 EGP/yr)
 
 lib/
   supabase.ts            — Supabase client
@@ -109,12 +109,12 @@ supabase/
 - Phone OTP — code exists but **broken** (Twilio not connected to Supabase)
 
 ## Monetization
-- **Trial**: 1 month free (first 100 users get 1 year via offer codes)
+- **Trial**: 3 months free, App Store intro offer (first 100 users get 1 year via offer codes, yearly product only)
 - **Monthly**: 29.99 EGP/month
 - **Yearly**: 249.99 EGP/year (shown as "Only 20.83 EGP/month")
 - RevenueCat entitlement: `pro`
 - Product IDs: `com.carvalv.app.monthly`, `com.carvalv.app.yearly`
-- ⚠️ App Store Connect products not yet created — RevenueCat shows "Could not check"
+- App Store Connect products created 28 Nov (intro offer 3 months on both). RevenueCat setup pending
 
 ## Git workflow
 - `master` — production branch, protected, requires PR approval
@@ -131,7 +131,7 @@ supabase/
 
 ## Running locally
 ```bash
-cd /Users/mostafashreif/Desktop/Apps/VALV-app
+cd "/Users/mostafashreif/Desktop/Carvalv/Carvalv App"
 npx expo start --web   # quick UI preview (Apple/Google Sign In won't work on web)
 ```
 

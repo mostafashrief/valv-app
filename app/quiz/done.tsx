@@ -85,7 +85,7 @@ export default function QuizDone() {
           onPress={handleFinish}
           loading={saving}
         />
-        <Text style={styles.hint}>Free for 1 month — cancel anytime</Text>
+        <Text style={styles.hint}>{t('quiz.done.hint')}</Text>
       </View>
     </SafeAreaView>
   );
