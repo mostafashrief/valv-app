@@ -11,7 +11,7 @@ const cors = {
 async function requireUser(req: Request): Promise<Response | null> {
   const auth = req.headers.get('Authorization') ?? '';
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, {
-    headers: { Authorization: auth, apikey: Deno.env.get('SUPABASE_ANON_KEY')! },
+    headers: { Authorization: auth, apikey: req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '' },
   });
   if (!res.ok) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
