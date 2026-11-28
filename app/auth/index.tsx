@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Platform, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Platform, Pressable, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { useAuth } from '../../lib/auth-context';
 
 export default function AuthChoice() {
   const { t } = useTranslation();
-  const { signInWithApple, signInWithGoogle } = useAuth();
+  const { signInWithApple, signInWithGoogle, googleError, googleLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [appleAvailable, setAppleAvailable] = useState<boolean | null>(null);
@@ -48,37 +48,42 @@ export default function AuthChoice() {
       </View>
 
       <View style={styles.footer}>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {(error || googleError) ? <Text style={styles.error}>{error || googleError}</Text> : null}
 
-        {/* Apple Sign In — native button when available, styled fallback otherwise */}
+        {/* Apple: the native button is required by Apple's guidelines. WHITE style,
+            because a black button disappears on the app's near-black background. */}
         {Platform.OS === 'ios' && appleAvailable === true && (
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
             cornerRadius={radii.md}
-            style={styles.appleButton}
+            style={styles.authButton}
             onPress={handleApple}
           />
         )}
-        {Platform.OS === 'ios' && appleAvailable === false && (
-          <TouchableOpacity style={styles.appleButtonFallback} onPress={handleApple} disabled={loading}>
-            <Text style={styles.appleIcon}>  </Text>
-            <Text style={styles.appleButtonFallbackText}>{t('auth.withApple')}</Text>
-          </TouchableOpacity>
-        )}
 
-        {/* Google Sign In */}
-        <TouchableOpacity style={styles.googleButton} onPress={handleGoogle} disabled={loading}>
-          <View style={styles.googleLogo}>
-            <Text style={styles.googleLogoBlue}>G</Text>
-          </View>
-          <Text style={styles.googleText}>{t('auth.withGoogle')}</Text>
-        </TouchableOpacity>
+        {/* Google: matches the Apple button (white, same height, radius and type size),
+            with the official multicolour G as Google's branding rules require. */}
+        <Pressable
+          style={({ pressed }) => [styles.authButton, styles.googleButton, pressed && styles.pressed]}
+          onPress={handleGoogle}
+          disabled={loading || googleLoading}
+          accessibilityRole="button"
+          accessibilityLabel={t('auth.withGoogle')}
+        >
+          {googleLoading ? (
+            <ActivityIndicator color="#1F1F1F" />
+          ) : (
+            <>
+              <Image source={require('../../assets/google-g.png')} style={styles.googleLogo} />
+              <Text style={styles.googleText}>{t('auth.withGoogle')}</Text>
+            </>
+          )}
+        </Pressable>
 
-        {/* Divider */}
         <View style={styles.dividerRow}>
           <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
+          <Text style={styles.dividerText}>{t('common.or')}</Text>
           <View style={styles.dividerLine} />
         </View>
 
@@ -117,49 +122,18 @@ const styles = StyleSheet.create({
 
   error: { ...typography.body, color: colors.overdue, marginBottom: spacing.sm, textAlign: 'center' },
 
-  appleButton: { width: '100%', height: 52 },
-  appleButtonFallback: {
-    width: '100%',
-    height: 52,
-    backgroundColor: '#000',
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  appleIcon: { color: '#fff', fontSize: 18 },
-  appleButtonFallbackText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-
+  authButton: { width: '100%', height: 52, borderRadius: radii.md },
   googleButton: {
-    width: '100%',
-    height: 52,
-    backgroundColor: '#fff',
-    borderRadius: radii.md,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: 10,
   },
-  googleLogo: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  googleLogoBlue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#4285F4',
-    fontFamily: 'SpaceGrotesk_600SemiBold',
-  },
-  googleText: {
-    color: '#1A1410',
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: 'SpaceGrotesk_600SemiBold',
-  },
+  pressed: { opacity: 0.85 },
+  googleLogo: { width: 18, height: 18 },
+  // System font at the same size/weight the native Apple button uses, so the two read as a pair.
+  googleText: { color: '#1F1F1F', fontSize: 19, fontWeight: '500', letterSpacing: -0.2 },
 
   dividerRow: {
     flexDirection: 'row',

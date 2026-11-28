@@ -8,7 +8,8 @@
     "loading": "لحظة...",
     "edit": "عدّل",
     "tryAgain": "حاول تاني",
-    "delete": "احذف"
+    "delete": "احذف",
+    "or": "أو"
   },
   "auth": {
     "choiceTitle": "دقيقة وتكون جوّا.",
@@ -47,7 +48,7 @@
     "welcomeTrust": "مجاني 3 شهور · تلغي في أي وقت",
     "welcomeCta": "ابدأ مجاناً →",
     "welcomeSkip": "تخطي",
-    "brandStep": "مين عمل سيارتك؟",
+    "brandStep": "مين صنع سيارتك؟",
     "brandTitle": "نضيف سيارتك.",
     "brandSubtitle": "هنقول لك بالظبط متى سيارتك محتاجة صيانة.",
     "modelTitle": "الموديل إيه؟",
@@ -64,7 +65,6 @@
     "notificationsNote": "تقدر تغيره أي وقت في Settings.",
     "doneTitle": "سيارتك جاهزة.",
     "doneSubtitle": "الجدول اتحمل. هنفكرك قبل أي موعد.",
-    "brandStep": "مين صنع سيارتك؟",
     "brandHint": "اختار الماركة — هنحمّل جدول الصيانة بتاعها."
   },
   "home": {
@@ -107,7 +107,20 @@
     "updateMileageSave": "احفظ",
     "mileageDownError": "الكيلو ما يقدرش ينزل",
     "mileageDownMessage": "الحالي هو {{mileage}} كيلو.",
-    "mileageInvalid": "اكتب رقم صحيح."
+    "mileageInvalid": "اكتب رقم صحيح.",
+    "sourceEstimated": "تقديري",
+    "sourceOfficial": "رسمي من {{brand}}",
+    "actionReplace": "تغيير",
+    "actionInspect": "فحص",
+    "scanCta": "📷 صوّر العداد",
+    "scanRetake": "📷 صوّر تاني",
+    "scanReading": "⏳ بنقرا العداد…",
+    "scanPermission": "اسمح بالكاميرا عشان تصوّر العداد.",
+    "scanUnreadable": "مقدرناش نقرا العداد",
+    "scanFailed": "التصوير منفعش",
+    "scanManual": "اكتب الكيلومترات بإيدك.",
+    "streak_one": "أسبوع ورا بعض",
+    "streak_other": "{{count}} أسابيع ورا بعض"
   },
   "history": {
     "title": "سجل صيانة سيارتك",
@@ -126,13 +139,26 @@
   "upcoming": {
     "title": "الخدمات اللي قادمة لسيارتك",
     "subtitle": "كن متقدم على حاجات سيارتك.",
-    "label": "الجدول",
+    "label": "الصيانة الجاية",
     "sectionOverdue": "متأخر",
     "sectionDueSoon": "قريب الموعد",
     "sectionOnSchedule": "في الموعد",
     "emptyTitle": "سيارتك تمام!",
     "emptySubtitle": "ما فيش خدمات قادمة دلوقتي. هنفكرك لما يقترب.",
-    "nextAlert": "الخدمة الجاية في {{days}} يوم (المتوقع)"
+    "nextAlert": "الخدمة الجاية في {{days}} يوم (المتوقع)",
+    "monthsLeft_one": "فاضل شهر تقريباً",
+    "monthsLeft_other": "فاضل ~{{count}} شهور",
+    "dueAt": "مستحق عند {{km}} كم",
+    "carriedTitle": "متأخر من {{km}} كم",
+    "carriedSub": "دول كان المفروض يتعملوا في آخر صيانة ومتسجلوش.",
+    "atKm": "عند {{km}} كم",
+    "nextSub": "فاضل {{km}} كم — دي الصيانة الجاية.",
+    "afterSub": "فاضل {{km}} كم — خطّط من دلوقتي.",
+    "noCar": "مفيش عربية متختارة.",
+    "currentKm": "العداد دلوقتي",
+    "nextStop": "الصيانة الجاية",
+    "kmAway": "كم فاضلين",
+    "allClear": "كله تمام — مفيش حاجة مستحقة في الصيانتين الجايين."
   },
   "addService": {
     "title": "أضيف خدمة",
@@ -170,7 +196,19 @@
     "odometerPlaceholder": "قراءة العداد",
     "datePlaceholder": "YYYY-MM-DD",
     "costPlaceholder": "0",
-    "notesPlaceholder": "إيه اللي اتعمل، القطع المستخدمة…"
+    "notesPlaceholder": "إيه اللي اتعمل، القطع المستخدمة…",
+    "photoPermissionTitle": "محتاجين إذن الصور",
+    "photoPermission": "اسمح بالوصول للصور عشان ترفع الفواتير.",
+    "uploadFailed": "الرفع منفعش",
+    "uploadFailedMessage": "مقدرناش نقرا الفاتورة. اكتب التفاصيل بنفسك.",
+    "invalidCost": "اكتب تكلفة صحيحة.",
+    "invalidDate": "اكتب التاريخ كده YYYY-MM-DD، مثلاً 2026-11-28.",
+    "futureDate": "تاريخ الصيانة مينفعش يكون في المستقبل.",
+    "everyKm": "كل {{km}} كم",
+    "everyDays_one": "كل يوم",
+    "everyDays_other": "كل {{count}} يوم",
+    "totalSpent": "إجمالي المصروف: {{amount}} جنيه",
+    "editTitle": "تعديل سجل الصيانة"
   },
   "profile": {
     "label": "الحساب",
@@ -184,7 +222,19 @@
     "signOutTitle": "تسجيل الخروج",
     "signOutMessage": "متأكد؟",
     "signOutConfirm": "اخرج",
-    "signOutCancel": "إلغاء"
+    "signOutCancel": "إلغاء",
+    "appleRelay": "Apple ID (إيميل مخفي)",
+    "appleRelayHint": "اخترت \"إخفاء الإيميل\" وانت داخل بـ Apple، فـ Apple ادتنا عنوان تحويل خاص. أي إيميل منّا بيوصل لإيميلك الحقيقي عادي.",
+    "deleteAccountTitle": "مسح الحساب",
+    "deleteAccountMessage": "ده هيمسح حسابك وكل عربياتك وكل سجل الصيانة نهائياً. مفيش رجوع.",
+    "deleteAccountConfirm": "امسح حسابي",
+    "deleteAccountError": "مقدرناش نمسح الحساب. جرّب تاني أو كلّم الدعم.",
+    "completionTitle": "ملفك خلصان {{percent}}%",
+    "completionCta": "كمّل ←",
+    "completionSub": "بيساعدنا نظبط تنبيهات الصيانة ليك.",
+    "deleteCarTitle": "تمسح {{car}}؟",
+    "deleteCarMessage": "ده هيشيل العربية وكل سجل صيانتها. مفيش رجوع.",
+    "deleteCarConfirm": "امسح"
   },
   "settings": {
     "carTitle": "سيارتك",
@@ -334,5 +384,20 @@
     "mileageTooLow": "الكيلومتراج لازم يكون أكتر من اللي انت فيه.",
     "mileageTip": "سيارتك دلوقتي في {{mileage}} كيلو.",
     "generic": "حصل غلطة. حاول تاني."
+  },
+  "status": {
+    "overdueKm": "متأخر {{km}} كم",
+    "overdueDays_one": "متأخر يوم",
+    "overdueDays_other": "متأخر {{count}} يوم",
+    "leftKm": "فاضل {{km}} كم",
+    "leftDays_one": "فاضل يوم",
+    "leftDays_other": "فاضل {{count}} يوم",
+    "noRecord": "مفيش سجل لسه"
+  },
+  "tabs": {
+    "home": "الرئيسية",
+    "pitStop": "الصيانة الجاية",
+    "records": "السجل",
+    "profile": "حسابي"
   }
 }

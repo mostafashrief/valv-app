@@ -43,6 +43,14 @@ function calcStatus(item: MaintenanceItem, currentKm: number): 'overdue' | 'dueS
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
+  // Sends pushes to every user, so only the scheduler may call it: it must send
+  // the service-role key (or CRON_SECRET). The public anon key is rejected.
+  const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const allowed = bearer === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    || (cronSecret && req.headers.get('x-cron-secret') === cronSecret);
+  if (!allowed) return new Response('Unauthorized', { status: 401, headers: cors });
+
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,

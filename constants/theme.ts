@@ -11,7 +11,8 @@ export const colors = {
   background: '#111110',
   surface: '#2E2E2C',
   text: '#F4F2EE',
-  textMuted: '#5C5C5A',
+  // Was #5C5C5A (≈2.9:1 on the background, below the 4.5:1 minimum for body text).
+  textMuted: '#9C9B96',
   border: '#3E3E3C',
   primary: '#FF7A1A',
 
@@ -19,6 +20,11 @@ export const colors = {
   overdue: '#FF2D2D',      // Redline Red
   dueSoon: '#FF7A1A',      // same orange (urgency, not alarm)
   healthy: '#2EC4B6',
+
+  // Item type — what the workshop does. Kept apart from the status colours above:
+  // status = how urgent, action = replace a part vs only inspect it.
+  actionReplace: '#F4F2EE', // solid, bright: a part gets changed (costs money)
+  actionInspect: '#8AB4F8', // cool blue: a look-over only
 
   // legacy aliases kept so old references don't break during transition
   espresso: '#111110',

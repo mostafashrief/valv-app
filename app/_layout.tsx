@@ -121,8 +121,13 @@ export default function RootLayout() {
       const path = FileSystem.documentDirectory + 'fatal_error.txt';
       FileSystem.readAsStringAsync(path)
         .then((content: string) => {
-          const { Alert } = require('react-native');
-          Alert.alert('Previous crash error', content.substring(0, 800));
+          // Debug aid from the crash hunt: never show a raw stack trace to real users.
+          if (__DEV__) {
+            const { Alert } = require('react-native');
+            Alert.alert('Previous crash error', content.substring(0, 800));
+          } else {
+            console.error('[crash] previous session:', content.substring(0, 2000));
+          }
           FileSystem.deleteAsync(path, { idempotent: true }).catch(() => {});
         })
         .catch(() => {});
@@ -179,6 +184,7 @@ export default function RootLayout() {
             <QuizProvider>
               <AppProviders>
                 <AuthGate />
+                <PaywallGate />
                 <StatusBar style="light" />
                 <Stack
                   screenOptions={{

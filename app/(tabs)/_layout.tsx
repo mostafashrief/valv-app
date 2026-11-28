@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { colors } from '../../constants/theme';
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       screenOptions={{
@@ -18,28 +20,28 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('tabs.home'),
           tabBarIcon: ({ color, size }) => <Feather name="home" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="upcoming"
         options={{
-          title: 'Pit Stop',
+          title: t('tabs.pitStop'),
           tabBarIcon: ({ color, size }) => <Feather name="map-pin" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="records"
         options={{
-          title: 'Records',
+          title: t('tabs.records'),
           tabBarIcon: ({ color, size }) => <Feather name="book" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('tabs.profile'),
           tabBarIcon: ({ color, size }) => <Feather name="user" color={color} size={size} />,
         }}
       />

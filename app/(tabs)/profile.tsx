@@ -30,6 +30,17 @@ export default function Profile() {
   const [completion, setCompletion] = useState(20);
   const currentLang = i18n.language as SupportedLanguage;
 
+  // Apple "Hide My Email" gives a random @privaterelay.appleid.com address.
+  // Show where the account comes from instead of a string the user doesn't recognise.
+  const email = session?.user.email ?? '';
+  const provider = (session?.user.app_metadata?.provider as string | undefined) ?? 'email';
+  const isApplePrivateRelay = email.endsWith('@privaterelay.appleid.com');
+  const accountLabel = isApplePrivateRelay
+    ? t('profile.appleRelay')
+    : email
+      ? `${email}${provider === 'google' ? ' · Google' : provider === 'apple' ? ' · Apple' : ''}`
+      : '—';
+
   useEffect(() => {
     if (!session?.user) return;
     supabase.from('profiles').select('*').eq('user_id', session.user.id).single()
@@ -41,12 +52,12 @@ export default function Profile() {
 
   const handleDeleteAccount = () => {
     Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account, all your cars, and all service history. This cannot be undone.',
+      t('profile.deleteAccountTitle'),
+      t('profile.deleteAccountMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete My Account', style: 'destructive', onPress: async () => {
+          text: t('profile.deleteAccountConfirm'), style: 'destructive', onPress: async () => {
             setDeletingAccount(true);
             try {
               const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -61,7 +72,7 @@ export default function Profile() {
               await signOut();
               router.replace('/');
             } catch {
-              Alert.alert('Error', 'Could not delete account. Please try again or contact support.');
+              Alert.alert(t('errors.generic'), t('profile.deleteAccountError'));
             } finally {
               setDeletingAccount(false);
             }
@@ -77,9 +88,12 @@ export default function Profile() {
       {
         text: t('profile.signOutConfirm'), style: 'destructive', onPress: async () => {
           setSigningOut(true);
-          await signOut();
-          setSigningOut(false);
-          router.replace('/');
+          try {
+            await signOut();
+          } finally {
+            setSigningOut(false);
+            router.replace('/');
+          }
         },
       },
     ]);
@@ -91,18 +105,19 @@ export default function Profile() {
 
   const handleDeleteCar = (car: Car) => {
     Alert.alert(
-      `Delete ${car.brand} ${car.model}?`,
-      'This will remove the car and all its maintenance history. This cannot be undone.',
+      t('profile.deleteCarTitle', { car: `${car.brand} ${car.model}` }),
+      t('profile.deleteCarMessage'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete', style: 'destructive', onPress: async () => {
-            await supabase.from('cars').delete().eq('id', car.id);
-            if (activeCar?.id === car.id) {
-              const remaining = cars.filter((c) => c.id !== car.id);
-              setActiveCar(remaining[0] ?? null);
-            }
-            reloadCars();
+          text: t('profile.deleteCarConfirm'), style: 'destructive', onPress: async () => {
+            const { error } = await supabase.from('cars').delete().eq('id', car.id);
+            if (error) { Alert.alert(t('errors.generic'), error.message); return; }
+            const remaining = cars.filter((c) => c.id !== car.id);
+            if (activeCar?.id === car.id && remaining[0]) setActiveCar(remaining[0]);
+            await reloadCars();
+            // No car left: the tabs have nothing to show, so start the add-car flow.
+            if (remaining.length === 0) router.replace('/onboarding/brand');
           },
         },
       ]
@@ -118,19 +133,22 @@ export default function Profile() {
 
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>{t('profile.emailLabel')}</Text>
-          <Text style={styles.sectionValue}>{session?.user.email ?? '—'}</Text>
+          <Text style={styles.sectionValue}>{accountLabel}</Text>
+          {isApplePrivateRelay && (
+            <Text style={styles.sectionHint}>{t('profile.appleRelayHint')}</Text>
+          )}
         </View>
 
         {completion < 100 && (
           <Pressable style={styles.completionBanner} onPress={() => router.push('/quiz/name')}>
             <View style={styles.completionTop}>
-              <Text style={styles.completionTitle}>{completion}% of your profile is done</Text>
-              <Text style={styles.completionCta}>Continue →</Text>
+              <Text style={styles.completionTitle}>{t('profile.completionTitle', { percent: completion })}</Text>
+              <Text style={styles.completionCta}>{t('profile.completionCta')}</Text>
             </View>
             <View style={styles.progressBar}>
               <View style={[styles.progressFill, { width: `${completion}%` }]} />
             </View>
-            <Text style={styles.completionSub}>Help us personalize your maintenance reminders.</Text>
+            <Text style={styles.completionSub}>{t('profile.completionSub')}</Text>
           </Pressable>
         )}
 
@@ -223,6 +241,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.md },
   sectionLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
   sectionValue: { ...typography.body, color: colors.text },
+  sectionHint: { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: 4 },
 
   divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.lg },
 

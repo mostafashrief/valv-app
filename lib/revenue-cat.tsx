@@ -4,6 +4,9 @@ import { Platform } from 'react-native';
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
 
+// Purchases.configure() may only run once per app launch.
+let configured = false;
+
 export type SubscriptionStatus = 'loading' | 'trial' | 'active' | 'expired';
 
 interface RevenueCatContextValue {
@@ -35,21 +38,47 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
       return;
     }
 
-    try {
-      Purchases.setLogLevel(LOG_LEVEL.ERROR);
-      Purchases.configure({ apiKey: IOS_API_KEY, appUserID: userId });
-    } catch {
-      setStatus('expired');
-      return;
-    }
-
-    loadCustomerInfo();
-    loadOfferings();
-
-    Purchases.addCustomerInfoUpdateListener((info) => {
+    let cancelled = false;
+    const onInfo = (info: CustomerInfo) => {
+      if (cancelled) return;
       setCustomerInfo(info);
       setStatus(resolveStatus(info));
-    });
+    };
+
+    (async () => {
+      try {
+        // configure() must run once per app launch; later account switches use logIn().
+        if (!configured) {
+          Purchases.setLogLevel(LOG_LEVEL.ERROR);
+          Purchases.configure({ apiKey: IOS_API_KEY, appUserID: userId });
+          configured = true;
+        } else {
+          await Purchases.logIn(userId);
+        }
+      } catch {
+        if (!cancelled) setStatus('expired');
+        return;
+      }
+      if (cancelled) return;
+      Purchases.addCustomerInfoUpdateListener(onInfo);
+      loadCustomerInfo();
+      loadOfferings();
+    })();
+
+    return () => {
+      cancelled = true;
+      try { Purchases.removeCustomerInfoUpdateListener(onInfo); } catch {}
+    };
+  }, [userId]);
+
+  // Signed out: forget the previous user's entitlement on this device.
+  useEffect(() => {
+    if (userId || !configured || Platform.OS === 'web') return;
+    setStatus('loading');
+    setCustomerInfo(null);
+    Purchases.isAnonymous()
+      .then((anon) => { if (!anon) return Purchases.logOut(); })
+      .catch(() => {});
   }, [userId]);
 
   const loadCustomerInfo = async () => {

@@ -8,7 +8,8 @@
     "loading": "Loading...",
     "edit": "Edit",
     "tryAgain": "Try again",
-    "delete": "Delete"
+    "delete": "Delete",
+    "or": "or"
   },
   "auth": {
     "choiceTitle": "One tap to get started.",
@@ -64,7 +65,6 @@
     "notificationsNote": "You can change this anytime in Settings.",
     "doneTitle": "Your car is set up.",
     "doneSubtitle": "Maintenance schedule loaded. We'll ping you before anything is due.",
-    "brandStep": "Who made your car?",
     "brandHint": "Pick your brand — we'll load its exact service schedule."
   },
   "home": {
@@ -107,7 +107,20 @@
     "updateMileageSave": "Save",
     "mileageDownError": "Mileage can't go down",
     "mileageDownMessage": "Current is {{mileage}} km.",
-    "mileageInvalid": "Enter a valid number."
+    "mileageInvalid": "Enter a valid number.",
+    "sourceEstimated": "Estimate",
+    "sourceOfficial": "{{brand}} official",
+    "actionReplace": "REPLACE",
+    "actionInspect": "CHECK",
+    "scanCta": "📷 Scan kilometers",
+    "scanRetake": "📷 Retake photo",
+    "scanReading": "⏳ Reading kilometers…",
+    "scanPermission": "Allow camera access to scan your kilometers.",
+    "scanUnreadable": "Couldn't read the kilometers",
+    "scanFailed": "Scan failed",
+    "scanManual": "Type your kilometers instead.",
+    "streak_one": "{{count}} week in a row",
+    "streak_other": "{{count}} weeks in a row"
   },
   "history": {
     "title": "Your maintenance history",
@@ -126,13 +139,26 @@
   "upcoming": {
     "title": "Your upcoming services",
     "subtitle": "Stay ahead of what your car needs.",
-    "label": "Timeline",
+    "label": "PIT STOP",
     "sectionOverdue": "Overdue",
     "sectionDueSoon": "Due soon",
     "sectionOnSchedule": "Up to date",
     "emptyTitle": "Your car is all set!",
     "emptySubtitle": "No services due right now. We'll alert you when something's coming up.",
-    "nextAlert": "Next service in {{days}} days (estimated)"
+    "nextAlert": "Next service in {{days}} days (estimated)",
+    "monthsLeft_one": "~{{count}} month left",
+    "monthsLeft_other": "~{{count}} months left",
+    "dueAt": "Due at {{km}} km",
+    "carriedTitle": "CARRIED OVER FROM {{km}} KM",
+    "carriedSub": "These were due by your last milestone and haven't been logged.",
+    "atKm": "AT {{km}} KM",
+    "nextSub": "{{km}} km away — your next pit stop.",
+    "afterSub": "{{km}} km away — plan ahead.",
+    "noCar": "No car selected.",
+    "currentKm": "current km",
+    "nextStop": "next stop",
+    "kmAway": "km away",
+    "allClear": "All clear — nothing due at your next two stops."
   },
   "addService": {
     "title": "Add a service",
@@ -170,7 +196,19 @@
     "odometerPlaceholder": "Kilometers reading",
     "datePlaceholder": "YYYY-MM-DD",
     "costPlaceholder": "0",
-    "notesPlaceholder": "What was done, parts used…"
+    "notesPlaceholder": "What was done, parts used…",
+    "photoPermissionTitle": "Photo access needed",
+    "photoPermission": "Allow photo access to upload receipts.",
+    "uploadFailed": "Upload failed",
+    "uploadFailedMessage": "We couldn't read that receipt. Fill in the details yourself.",
+    "invalidCost": "Enter a valid cost.",
+    "invalidDate": "Use the date format YYYY-MM-DD, e.g. 2026-11-28.",
+    "futureDate": "The service date can't be in the future.",
+    "everyKm": "Every {{km}} km",
+    "everyDays_one": "Every {{count}} day",
+    "everyDays_other": "Every {{count}} days",
+    "totalSpent": "Total spent: {{amount}} EGP",
+    "editTitle": "Edit service record"
   },
   "profile": {
     "label": "Account",
@@ -184,7 +222,19 @@
     "signOutTitle": "Sign out",
     "signOutMessage": "You sure?",
     "signOutConfirm": "Sign out",
-    "signOutCancel": "Cancel"
+    "signOutCancel": "Cancel",
+    "appleRelay": "Apple ID (private email)",
+    "appleRelayHint": "You chose \"Hide My Email\" when signing in with Apple, so Apple gave us a private forwarding address. Emails still reach your real inbox.",
+    "deleteAccountTitle": "Delete account",
+    "deleteAccountMessage": "This permanently deletes your account, all your cars and all service history. This cannot be undone.",
+    "deleteAccountConfirm": "Delete my account",
+    "deleteAccountError": "Could not delete your account. Try again or contact support.",
+    "completionTitle": "{{percent}}% of your profile is done",
+    "completionCta": "Continue →",
+    "completionSub": "Helps us tune your maintenance reminders.",
+    "deleteCarTitle": "Delete {{car}}?",
+    "deleteCarMessage": "This removes the car and all its maintenance history. This cannot be undone.",
+    "deleteCarConfirm": "Delete"
   },
   "settings": {
     "carTitle": "Your car",
@@ -334,5 +384,20 @@
     "mileageTooLow": "Mileage can't be less than your current mileage.",
     "mileageTip": "Your car is currently at {{mileage}} km.",
     "generic": "Something went wrong. Please try again."
+  },
+  "status": {
+    "overdueKm": "Overdue by {{km}} km",
+    "overdueDays_one": "Overdue by {{count}} day",
+    "overdueDays_other": "Overdue by {{count}} days",
+    "leftKm": "{{km}} km left",
+    "leftDays_one": "{{count}} day left",
+    "leftDays_other": "{{count}} days left",
+    "noRecord": "no record yet"
+  },
+  "tabs": {
+    "home": "Home",
+    "pitStop": "Pit Stop",
+    "records": "Records",
+    "profile": "Profile"
   }
 }

@@ -9,6 +9,7 @@ import { useQuiz, type Gender, type AcquisitionSource } from '../../lib/quiz-con
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { parseUserInt } from '../../lib/numbers';
 
 const EGYPT_CITIES = [
   'Cairo', 'Alexandria', 'Giza', 'Shubra El Kheima', 'Port Said',
@@ -155,7 +156,7 @@ export default function QuizName() {
   const [gender,            setGender]            = useState<Gender | undefined>();
   const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | undefined>();
 
-  const ageNum = parseInt(age, 10);
+  const ageNum = parseUserInt(age);
   const isValid =
     firstName.trim().length > 0 &&
     city.trim().length > 0 &&
