@@ -87,10 +87,13 @@ function PaywallGate() {
 
   useEffect(() => {
     if (status === 'loading') return;
-    if (status === 'expired' && segments[0] === '(tabs)') {
+    // Profile stays reachable without a subscription: users must always be able
+    // to sign out and delete their account (App Review Guideline 5.1.1(v)).
+    const onProfile = (segments as string[])[1] === 'profile';
+    if (status === 'expired' && segments[0] === '(tabs)' && !onProfile) {
       router.replace('/paywall');
     }
-  }, [status, segments[0]]);
+  }, [status, segments[0], (segments as string[])[1]]);
 
   return null;
 }

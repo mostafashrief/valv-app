@@ -380,7 +380,8 @@
     "perYear": "{{price}} / سنة",
     "perMonth": "{{price}} / شهر",
     "terms": "شروط الاستخدام",
-    "privacy": "سياسة الخصوصية"
+    "privacy": "سياسة الخصوصية",
+    "account": "حسابي"
   },
   "errors": {
     "noInternet": "لا يوجد اتصال إنترنت",

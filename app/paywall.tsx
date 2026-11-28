@@ -78,6 +78,20 @@ export default function Paywall() {
           <Icon name="x" size={20} color={colors.text} />
         </Pressable>
       )}
+      {!isProActive && (
+        // Without a subscription the paywall is a dead end otherwise: this opens
+        // Profile (sign out, delete account, language).
+        <Pressable
+          style={styles.accountBtn}
+          onPress={() => router.push('/(tabs)/profile')}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('paywall.account')}
+        >
+          <Icon name="user" size={16} color={colors.textMuted} />
+          <Text style={styles.accountText}>{t('paywall.account')}</Text>
+        </Pressable>
+      )}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
 
         {/* Header */}
@@ -319,6 +333,11 @@ const styles = StyleSheet.create({
   legalLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
   legalLink: { ...typography.label, color: colors.textMuted, fontSize: 11, textDecorationLine: 'underline' },
   legalDot: { color: colors.textMuted, fontSize: 11 },
+  accountBtn: {
+    position: 'absolute', top: spacing.xl, left: spacing.lg, zIndex: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+  },
+  accountText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
   restore: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.xs },
   restoreText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
 

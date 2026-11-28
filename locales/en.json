@@ -380,7 +380,8 @@
     "perYear": "{{price}} / year",
     "perMonth": "{{price}} / month",
     "terms": "Terms of Use",
-    "privacy": "Privacy Policy"
+    "privacy": "Privacy Policy",
+    "account": "Account"
   },
   "errors": {
     "noInternet": "No internet connection",
