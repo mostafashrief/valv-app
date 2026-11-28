@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { useOnboarding } from '../../lib/onboarding-context';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import type { TransmissionType, TimingSystemType } from '../../types/car';
+import { Icon } from '../../components/Icon';
 
 const TRANSMISSIONS: { value: TransmissionType; label: string; sub: string }[] = [
   { value: 'automatic', label: 'setup.engineAt', sub: 'setup.engineAtSub' },
@@ -57,7 +58,7 @@ export default function EngineStep() {
               </Text>
               <Text style={styles.optionSub}>{t(opt.sub)}</Text>
             </View>
-            {transmission === opt.value && <Text style={styles.check}>✓</Text>}
+            {transmission === opt.value && <Icon name="check" size={16} color={colors.orange} />}
           </Pressable>
         ))}
 
@@ -74,7 +75,7 @@ export default function EngineStep() {
               </Text>
               <Text style={styles.optionSub}>{t(opt.sub)}</Text>
             </View>
-            {timingSystem === opt.value && <Text style={styles.check}>✓</Text>}
+            {timingSystem === opt.value && <Icon name="check" size={16} color={colors.orange} />}
           </Pressable>
         ))}
 

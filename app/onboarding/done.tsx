@@ -11,6 +11,7 @@ import { useQuiz } from '../../lib/quiz-context';
 import { supabase } from '../../lib/supabase';
 import { setPendingItems } from '../../lib/pending-items';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon, CarIcon } from '../../components/Icon';
 
 const TIMING_BELT_NAMES = ['timing belt', 'coolant pump drive belt'];
 const DSG_NAMES   = ['dsg fluid', 's-tronic fluid', 'edc fluid'];
@@ -107,7 +108,7 @@ export default function DoneStep() {
       <View style={styles.content}>
         {/* Car identity */}
         <View style={styles.carBadge}>
-          <Text style={styles.carIcon}>🚗</Text>
+          <CarIcon name="car-outline" size={40} color={colors.orange} />
         </View>
         <Text style={styles.carBrand}>{draft.brand}</Text>
         <Text style={styles.carModel}>{draft.model} · {draft.year}</Text>
@@ -116,15 +117,15 @@ export default function DoneStep() {
         {/* What's ready */}
         <View style={styles.readyCard}>
           <View style={styles.readyRow}>
-            <Text style={styles.readyCheck}>✓</Text>
+            <Icon name="check" size={16} color={colors.healthy} />
             <Text style={styles.readyText}>{t('setup.doneSchedule')}</Text>
           </View>
           <View style={styles.readyRow}>
-            <Text style={styles.readyCheck}>✓</Text>
+            <Icon name="check" size={16} color={colors.healthy} />
             <Text style={styles.readyText}>{t('setup.doneIntervals')}</Text>
           </View>
           <View style={styles.readyRow}>
-            <Text style={styles.readyCheck}>✓</Text>
+            <Icon name="check" size={16} color={colors.healthy} />
             <Text style={styles.readyText}>{t('setup.doneReminders')}</Text>
           </View>
         </View>

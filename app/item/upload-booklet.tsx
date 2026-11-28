@@ -11,6 +11,7 @@ import { supabase } from '../../lib/supabase';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
 import { colors, spacing, typography } from '../../constants/theme';
+import { IconTile } from '../../components/Icon';
 
 export default function UploadBooklet() {
   const { t } = useTranslation();
@@ -79,7 +80,7 @@ export default function UploadBooklet() {
     <SafeAreaView style={styles.container}>
       <BackButton />
       <View style={styles.content}>
-        <Text style={styles.emoji}>📋</Text>
+        <View style={styles.emoji}><IconTile name="book-open" size={64} /></View>
         <Text style={styles.title}>{t('quiz.booklet.title')}</Text>
         <Text style={styles.subtitle}>{t('quiz.booklet.subtitle')}</Text>
         {done && (

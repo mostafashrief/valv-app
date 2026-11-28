@@ -10,6 +10,7 @@ import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon } from '../../components/Icon';
 
 async function userHasCar(userId: string): Promise<boolean> {
   const { data } = await supabase.from('cars').select('id').eq('user_id', userId).limit(1);
@@ -90,7 +91,7 @@ export default function EmailAuth() {
                 onPress={() => setShowPassword((v) => !v)}
                 hitSlop={8}
               >
-                <Text style={styles.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
+                <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
           </View>

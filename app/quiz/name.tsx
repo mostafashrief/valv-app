@@ -257,7 +257,7 @@ export default function QuizName() {
 
           <View style={styles.footer}>
             <Button
-              label={isValid ? 'Next — add your car →' : 'Fill in the required fields above'}
+              label={isValid ? t('intro.nextAddCar') : t('intro.fillRequired')}
               onPress={handleNext}
               disabled={!isValid}
             />

@@ -14,6 +14,7 @@ import { useCar } from '../../lib/car-context';
 import { calcItemStatus } from '../../lib/maintenance';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { parseUserInt, toLatinDigits } from '../../lib/numbers';
+import { BackChevron, Icon } from '../../components/Icon';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const PARSE_RECEIPT_FN = `${SUPABASE_URL}/functions/v1/parse-receipt`;
@@ -244,7 +245,7 @@ export default function ItemDetail() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>←</Text>
+          <BackChevron />
         </Pressable>
         <View style={styles.headerInfo}>
           <Text style={styles.itemName}>{item.name}</Text>
@@ -377,7 +378,10 @@ export default function ItemDetail() {
               ) : receiptUri ? (
                 <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
               ) : (
-                <Text style={styles.receiptBtnText}>{t('addService.receiptUpload')}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Icon name="paperclip" size={16} color={colors.orange} />
+                  <Text style={styles.receiptBtnText}>{t('addService.receiptUpload')}</Text>
+                </View>
               )}
             </Pressable>
 

@@ -9,13 +9,14 @@ import { supabase } from '../../lib/supabase';
 import { scheduleMileageReminder } from '../../lib/notifications';
 import { Button } from '../../components/Button';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+import { Icon, IconTile } from '../../components/Icon';
 
 const PREVIEW_ITEMS = [
-  { icon: '🛢', label: 'intro.pvOil' },
-  { icon: '🔋', label: 'intro.pvBattery' },
-  { icon: '🛞', label: 'intro.pvTires' },
-  { icon: '🧊', label: 'intro.pvCoolant' },
-  { icon: '🔧', label: 'intro.pvMore' },
+  { icon: 'oil', label: 'intro.pvOil' },
+  { icon: 'car-battery', label: 'intro.pvBattery' },
+  { icon: 'tire', label: 'intro.pvTires' },
+  { icon: 'coolant-temperature', label: 'intro.pvCoolant' },
+  { icon: 'wrench-outline', label: 'intro.pvMore' },
 ];
 
 export default function QuizDone() {
@@ -58,7 +59,7 @@ export default function QuizDone() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>✅</Text>
+        <View style={styles.emoji}><Icon name="check-circle" size={52} color={colors.healthy} /></View>
         <Text style={styles.title}>
           {name ? t('quiz.done.titleWithName', { name }) : t('quiz.done.title')}
         </Text>
@@ -69,9 +70,9 @@ export default function QuizDone() {
           <Text style={styles.previewLabel}>{t('intro.scheduleIncludes')}</Text>
           {PREVIEW_ITEMS.map((item) => (
             <View key={item.label} style={styles.previewRow}>
-              <Text style={styles.previewIcon}>{item.icon}</Text>
+              <IconTile name={item.icon as any} car size={30} />
               <Text style={styles.previewText}>{t(item.label)}</Text>
-              <Text style={styles.previewCheck}>✓</Text>
+              <Icon name="check" size={16} color={colors.healthy} />
             </View>
           ))}
         </View>
