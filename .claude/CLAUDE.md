@@ -109,7 +109,7 @@ supabase/
 - Phone OTP — code exists but **broken** (Twilio not connected to Supabase)
 
 ## Monetization
-- **Trial**: 1 month free (first 100 users get 6 months via offer codes)
+- **Trial**: 1 month free (first 100 users get 1 year via offer codes)
 - **Monthly**: 29.99 EGP/month
 - **Yearly**: 249.99 EGP/year (shown as "Only 20.83 EGP/month")
 - RevenueCat entitlement: `pro`
