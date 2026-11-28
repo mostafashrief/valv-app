@@ -7,6 +7,112 @@ const cors = {
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
+// Same Arabic item names as the app (lib/itemNames.ts). Keep the two in sync.
+const AR: Record<string, string> = {
+  'ac (cabin) filter': 'فلتر التكييف',
+  'air conditioning filter': 'فلتر التكييف',
+  'air conditioner filter': 'فلتر التكييف',
+  'cabin air filter': 'فلتر التكييف',
+  'carbon air purifier filter': 'فلتر تنقية هوا الكابينة (كربون)',
+  'air filter': 'فلتر الهوا',
+  'engine air filter': 'فلتر الهوا',
+  'intake air filter': 'فلتر الهوا',
+  'air filter clean & check': 'تنضيف وفحص فلتر الهوا',
+  'at fluid': 'زيت الفتيس الأوتوماتيك',
+  'transmission fluid (at)': 'زيت الفتيس الأوتوماتيك',
+  'transmission fluid (at) check': 'فحص زيت الفتيس الأوتوماتيك',
+  'cvt fluid': 'زيت فتيس CVT',
+  'cvt oil': 'زيت فتيس CVT',
+  'cvt oil & filter kit': 'زيت وفلتر فتيس CVT',
+  'dsg fluid': 'زيت فتيس DSG',
+  'gear oil (dsg/gearbox)': 'زيت الفتيس (DSG)',
+  'gearbox oil': 'زيت الفتيس',
+  'manual transmission oil': 'زيت الفتيس المانيوال',
+  'manual transmission oil check': 'فحص زيت الفتيس المانيوال',
+  'clutch cooler oil': 'زيت تبريد الدبرياج',
+  'clutch oil': 'زيت الدبرياج',
+  'front differential oil': 'زيت الدفرنس الأمامي',
+  'rear differential oil': 'زيت الدفرنس الخلفي',
+  'transfer case oil': 'زيت علبة التحويل',
+  'accessories belt': 'سير الموتور',
+  'drive belt': 'سير الموتور',
+  'drive belt kit': 'طقم سير الموتور',
+  'poly v belt': 'سير الموتور',
+  'serpentine belt': 'سير الموتور',
+  'drive belts check': 'فحص سيور الموتور',
+  'belt tensioner damper': 'شداد السير',
+  'tensioning roller': 'بكرة شداد السير',
+  'idler pulley': 'بكرة السير',
+  'coolant pump belt': 'سير طرمبة المية',
+  'coolant pump drive belt': 'سير طرمبة المية',
+  'timing belt': 'سير الكاتينة (التايمنج)',
+  'timing belt (toothed belt)': 'سير الكاتينة (التايمنج)',
+  'timing belt relay bearing': 'رولمان سير الكاتينة',
+  'timing belt tensioner': 'شداد سير الكاتينة',
+  'battery': 'البطارية',
+  'battery check': 'فحص البطارية',
+  'brake fluid': 'زيت الفرامل',
+  'brake fluid check': 'فحص زيت الفرامل',
+  'brake pads & discs': 'تيل وطنابير الفرامل',
+  'brake pads & discs check': 'فحص تيل وطنابير الفرامل',
+  'brake system check': 'فحص الفرامل',
+  'brake, clutch & exhaust check': 'فحص الفرامل والدبرياج والشكمان',
+  'coolant': 'مية الردياتير',
+  'engine coolant': 'مية الردياتير',
+  'cooling system check': 'فحص دورة التبريد',
+  'engine oil': 'زيت الموتور',
+  'engine oil & filter': 'زيت الموتور والفلتر',
+  'engine oil & filter — initial': 'زيت الموتور والفلتر (أول تغيير)',
+  'engine oil & inspection': 'زيت الموتور وفحص عام',
+  'engine oil & oil filter': 'زيت الموتور والفلتر',
+  'engine oil drain plug seal': 'جلبة مسمار تفريغ الزيت',
+  'oil drain plug & seal ring': 'مسمار تفريغ الزيت والجلبة',
+  'engine oil filter': 'فلتر الزيت',
+  'oil filter': 'فلتر الزيت',
+  'fuel filter': 'فلتر البنزين',
+  'fuel injector cleaner': 'منظف البخاخات',
+  'fuel additive': 'إضافة البنزين',
+  'spark plugs': 'البوجيهات',
+  'spark plugs (iridium)': 'البوجيهات (إيريديوم)',
+  'spark plugs (platinum)': 'البوجيهات (بلاتين)',
+  'exhaust system check': 'فحص الشكمان',
+  'driveshaft & boots check': 'فحص الكبالن والجلد',
+  'steering & suspension check': 'فحص الدركسيون والعفشة',
+  'steering, suspension & drive shafts check': 'فحص الدركسيون والعفشة والكبالن',
+  'suspension & power train check': 'فحص العفشة ونقل الحركة',
+  'body interior & exterior check': 'فحص الهيكل من جوه وبره',
+  'electrical switches & components check': 'فحص الكهربا والمفاتيح',
+  'engine bay check': 'فحص الموتور',
+  'headlight check': 'فحص الفوانيس',
+  'seat belts check': 'فحص أحزمة الأمان',
+  'tires': 'الكاوتش',
+  'tires condition check': 'فحص الكاوتش',
+  'tire pressure & wear check': 'فحص ضغط وتآكل الكاوتش',
+  'tire rotation & check': 'تبديل وفحص الكاوتش',
+  'wheel alignment check (rotate & balance)': 'فحص الترصيص (تبديل ووزن الكاوتش)',
+  'wiper blades': 'مساحات الزجاج',
+};
+const nameFor = (name: string, lang: string) => (lang === 'ar' ? AR[name.trim().toLowerCase()] ?? name : name);
+
+const TEXT = {
+  en: {
+    overdueOne: (i: string) => `${i} is overdue`,
+    overdueMany: (n: number) => `${n} services are overdue`,
+    dueSoonOne: (i: string) => `${i} is coming up`,
+    dueSoonMany: (n: number) => `${n} services due soon`,
+    dueSoonBody: 'Open Carvalv to see your maintenance timeline.',
+    sep: ', ', more: ' and more.', end: '.',
+  },
+  ar: {
+    overdueOne: (i: string) => `${i} متأخر`,
+    overdueMany: (n: number) => `${n} صيانات متأخرة`,
+    dueSoonOne: (i: string) => `${i} قرّب ميعاده`,
+    dueSoonMany: (n: number) => `${n} صيانات ميعادها قرّب`,
+    dueSoonBody: 'افتح Carvalv وشوف مواعيد الصيانة.',
+    sep: '، ', more: ' وغيرهم.', end: '.',
+  },
+};
+
 interface MaintenanceItem {
   id: string;
   name: string;
@@ -66,7 +172,7 @@ Deno.serve(async (req) => {
     .from('profiles')
     // profiles is keyed by user_id; selecting 'id' made every run fail with
     // "column profiles.id does not exist", so no push was ever sent.
-    .select('user_id, push_token')
+    .select('user_id, push_token, language')
     .not('push_token', 'is', null);
 
   if (profilesErr) {
@@ -100,17 +206,20 @@ Deno.serve(async (req) => {
 
     if (overdue.length === 0 && dueSoon.length === 0) continue;
 
+    // Arabic is the app default, so anyone without a saved language gets Arabic.
+    const lang = profile.language === 'en' ? 'en' : 'ar';
+    const T = TEXT[lang];
     const title = overdue.length > 0
       ? overdue.length === 1
-        ? `${overdue[0].name} is overdue`
-        : `${overdue.length} services are overdue`
+        ? T.overdueOne(nameFor(overdue[0].name, lang))
+        : T.overdueMany(overdue.length)
       : dueSoon.length === 1
-        ? `${dueSoon[0].name} is coming up`
-        : `${dueSoon.length} services due soon`;
+        ? T.dueSoonOne(nameFor(dueSoon[0].name, lang))
+        : T.dueSoonMany(dueSoon.length);
 
     const body = overdue.length > 0
-      ? overdue.slice(0, 3).map((i) => i.name).join(', ') + (overdue.length > 3 ? ' and more.' : '.')
-      : 'Open Carvalv to see your maintenance timeline.';
+      ? overdue.slice(0, 3).map((i) => nameFor(i.name, lang)).join(T.sep) + (overdue.length > 3 ? T.more : T.end)
+      : T.dueSoonBody;
 
     messages.push({
       to: profile.push_token,

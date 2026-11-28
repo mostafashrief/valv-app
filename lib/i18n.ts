@@ -65,6 +65,12 @@ export async function initLanguage() {
 export async function setLanguage(lang: SupportedLanguage) {
   await AsyncStorage.setItem(LANG_KEY, lang);
   await i18n.changeLanguage(lang);
+  // Remember the language on the server so push reminders arrive in it.
+  try {
+    const { supabase } = require('./supabase');
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) await supabase.from('profiles').update({ language: lang }).eq('user_id', user.id);
+  } catch {}
   const needsRTLChange = I18nManager.isRTL !== isRTL(lang);
   if (needsRTLChange) {
     I18nManager.forceRTL(isRTL(lang));

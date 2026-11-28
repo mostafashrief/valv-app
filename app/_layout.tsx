@@ -24,8 +24,8 @@ import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import {
   initNotificationHandler,
-  requestNotificationPermission,
   rescheduleMaintenanceIfNeeded,
+  refreshPushTokenIfGranted,
 } from '../lib/notifications';
 import { AuthProvider, useAuth } from '../lib/auth-context';
 import { OnboardingProvider } from '../lib/onboarding-context';
@@ -135,7 +135,9 @@ export default function RootLayout() {
 
     initNotificationHandler();
     initLanguage().catch(() => {});
-    requestNotificationPermission().catch(() => {});
+    refreshPushTokenIfGranted().catch(() => {});
+    // Notification permission is asked after the user adds a car (onboarding/done),
+    // when the reminder has a reason. Asking on first launch got reflexive "Don't allow".
 
     if (Platform.OS === 'web') return;
 

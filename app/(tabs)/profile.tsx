@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Linking,
+  View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Linking, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth-context';
@@ -62,11 +63,26 @@ export default function Profile() {
             setDeletingAccount(true);
             try {
               const { data: { session: currentSession } } = await supabase.auth.getSession();
+              // Apple sign-in accounts: get a fresh authorization code so the server
+              // can revoke the Apple token (required by Apple on account deletion).
+              let appleCode: string | undefined;
+              if (provider === 'apple' && Platform.OS === 'ios') {
+                try {
+                  const cred = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+                  appleCode = cred.authorizationCode ?? undefined;
+                } catch {
+                  // Cancelled: still delete the account; the token just isn't revoked.
+                }
+              }
               const res = await fetch(
                 'https://fxziatkzwpzoyhuoumxk.supabase.co/functions/v1/delete-account',
                 {
                   method: 'POST',
-                  headers: { Authorization: `Bearer ${currentSession?.access_token}` },
+                  headers: {
+                    Authorization: `Bearer ${currentSession?.access_token}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ apple_authorization_code: appleCode }),
                 }
               );
               if (!res.ok) throw new Error('Failed to delete account');
