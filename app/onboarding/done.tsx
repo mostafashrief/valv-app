@@ -10,6 +10,7 @@ import { useOnboarding } from '../../lib/onboarding-context';
 import { useQuiz } from '../../lib/quiz-context';
 import { supabase } from '../../lib/supabase';
 import { setPendingItems } from '../../lib/pending-items';
+import { requestNotificationPermission } from '../../lib/notifications';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { Icon, CarIcon } from '../../components/Icon';
 
@@ -100,6 +101,9 @@ export default function DoneStep() {
 
     setLoading(false);
     setPendingItems(itemsToInsert as any, currentKm);
+    // Ask for notifications now: the user has just seen their schedule load,
+    // so "we'll remind you before your next service" makes sense.
+    await requestNotificationPermission().catch(() => false);
     router.replace(isInitialQuiz ? '/quiz/records' : '/onboarding/services');
   };
 

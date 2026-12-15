@@ -10,6 +10,7 @@ import { useCar } from '../../lib/car-context';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getItemAction, type ItemAction } from '../../lib/maintenance';
+import { displayItemName } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
 
@@ -247,7 +248,7 @@ export default function PitStop() {
               <Text style={[styles.actionTag, { color: item.action === 'inspect' ? colors.actionInspect : colors.actionReplace }]}>
                 {item.action === 'inspect' ? t('home.actionInspect') : t('home.actionReplace')}
               </Text>
-              <Text style={[styles.cardName, item.action === 'inspect' && { fontWeight: '500' }]}>{item.name}</Text>
+              <Text style={[styles.cardName, item.action === 'inspect' && { fontWeight: '500' }]}>{displayItemName(item.name)}</Text>
               <Text style={[styles.cardDue, { color: section.accent }]}>
                 {item.dueLabel}
               </Text>

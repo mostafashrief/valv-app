@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MaintenanceItem } from '../types/car';
 import { calcItemStatus } from './maintenance';
 import { supabase } from './supabase';
+import i18n from './i18n';
+import { displayItemName } from './itemNames';
 
 // setNotificationHandler is called from initNotificationHandler() below,
 // not at module level — calling native Expo modules at module load time
@@ -44,7 +46,12 @@ async function registerPushToken() {
     const tokenData = await Notifications.getExpoPushTokenAsync({ projectId: EAS_PROJECT_ID });
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    await supabase.from('profiles').update({ push_token: tokenData.data }).eq('id', user.id);
+    // profiles is keyed by user_id. Matching on 'id' (a column that doesn't exist)
+    // meant no push token was ever saved. The language lets the server send
+    // reminders in Arabic or English.
+    await supabase.from('profiles')
+      .update({ push_token: tokenData.data, language: i18n.language?.startsWith('ar') ? 'ar' : 'en' })
+      .eq('user_id', user.id);
   } catch {
     // Silently skip — Expo Go on simulator returns an error; real device builds work
   }
@@ -99,8 +106,8 @@ export async function scheduleMaintenceNotifications(
 
   for (const item of items) {
     const s = calcItemStatus(item, currentKm);
-    if (s.status === 'overdue') overdueItems.push(item.name);
-    else if (s.status === 'dueSoon') dueSoonItems.push(item.name);
+    if (s.status === 'overdue') overdueItems.push(displayItemName(item.name));
+    else if (s.status === 'dueSoon') dueSoonItems.push(displayItemName(item.name));
   }
 
   // Fire overdue notification immediately (well, in 2 seconds)
@@ -108,11 +115,12 @@ export async function scheduleMaintenceNotifications(
     await Notifications.scheduleNotificationAsync({
       content: {
         title: overdueItems.length === 1
-          ? `${overdueItems[0]} is overdue`
-          : `${overdueItems.length} services are overdue`,
+          ? i18n.t('notify.overdueOne', { item: overdueItems[0] })
+          : i18n.t('notify.overdueMany', { count: overdueItems.length }),
         body: overdueItems.length === 1
-          ? 'Open the app to log the service and reset your reminder.'
-          : overdueItems.slice(0, 3).join(', ') + (overdueItems.length > 3 ? ' and more.' : '.'),
+          ? i18n.t('notify.overdueOneBody')
+          : overdueItems.slice(0, 3).join(i18n.language?.startsWith('ar') ? '، ' : ', ')
+            + (overdueItems.length > 3 ? i18n.t('notify.andMore') : ''),
         sound: true,
         data: { type: 'maintenance', status: 'overdue' },
       },
@@ -125,9 +133,9 @@ export async function scheduleMaintenceNotifications(
     await Notifications.scheduleNotificationAsync({
       content: {
         title: dueSoonItems.length === 1
-          ? `${dueSoonItems[0]} is coming up`
-          : `${dueSoonItems.length} services due soon`,
-        body: 'Update your mileage to see exact timing.',
+          ? i18n.t('notify.dueSoonOne', { item: dueSoonItems[0] })
+          : i18n.t('notify.dueSoonMany', { count: dueSoonItems.length }),
+        body: i18n.t('notify.dueSoonBody'),
         sound: false,
         data: { type: 'maintenance', status: 'dueSoon' },
       },
@@ -151,8 +159,8 @@ export async function scheduleMileageReminder(frequency: MileageReminderFrequenc
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Update your mileage 🚗',
-      body: 'Keep your maintenance plan accurate — takes 5 seconds.',
+      title: i18n.t('notify.mileageTitle'),
+      body: i18n.t('notify.mileageBody'),
       sound: false,
       data: { type: 'mileage' },
     },
@@ -206,4 +214,12 @@ export async function cancelMileageReminder() {
       await Notifications.cancelScheduledNotificationAsync(n.identifier);
     }
   }
+}
+
+/** Refresh the push token on launch only if the user already allowed notifications. Never prompts. */
+export async function refreshPushTokenIfGranted(): Promise<void> {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status === 'granted') registerPushToken();
+  } catch {}
 }

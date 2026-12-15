@@ -16,6 +16,7 @@ import { scheduleMaintenceNotifications } from '../../lib/notifications';
 import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { Icon, CarIcon } from '../../components/Icon';
+import { displayItemName } from '../../lib/itemNames';
 
 const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   overdue: colors.overdue,
@@ -67,7 +68,7 @@ function ItemCard({ s, onPress, statusLabel, tapLabel }: {
             {isInspect ? t('home.actionInspect') : t('home.actionReplace')}
           </Text>
         </View>
-        <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{s.item.name}</Text>
+        <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{displayItemName(s.item.name)}</Text>
         <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
           <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
         </View>

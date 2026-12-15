@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform,
+  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform, Linking,
 } from 'react-native';
+
+// Apple's standard EULA (no custom terms yet) and the site's privacy policy.
+const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const PRIVACY_URL = 'https://www.carvalv.com/privacy';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +76,20 @@ export default function Paywall() {
       {isProActive && (
         <Pressable style={styles.closeBtn} onPress={() => router.replace('/(tabs)')}>
           <Icon name="x" size={20} color={colors.text} />
+        </Pressable>
+      )}
+      {!isProActive && (
+        // Without a subscription the paywall is a dead end otherwise: this opens
+        // Profile (sign out, delete account, language).
+        <Pressable
+          style={styles.accountBtn}
+          onPress={() => router.push('/(tabs)/profile')}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('paywall.account')}
+        >
+          <Icon name="user" size={16} color={colors.textMuted} />
+          <Text style={styles.accountText}>{t('paywall.account')}</Text>
         </Pressable>
       )}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -175,6 +193,17 @@ export default function Paywall() {
         )}
 
         <Text style={styles.legal}>{t('paywall.legal')}</Text>
+        {/* Apple requires working Terms of Use (EULA) and Privacy Policy links on
+            every subscription screen (App Review Guideline 3.1.2). */}
+        <View style={styles.legalLinks}>
+          <Pressable onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.legalLink}>{t('paywall.terms')}</Text>
+          </Pressable>
+          <Text style={styles.legalDot}>·</Text>
+          <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.legalLink}>{t('paywall.privacy')}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -301,6 +330,14 @@ const styles = StyleSheet.create({
   trustCell: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   trustItem: { ...typography.label, color: colors.textMuted, fontSize: 11 },
 
+  legalLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  legalLink: { ...typography.label, color: colors.textMuted, fontSize: 11, textDecorationLine: 'underline' },
+  legalDot: { color: colors.textMuted, fontSize: 11 },
+  accountBtn: {
+    position: 'absolute', top: spacing.xl, left: spacing.lg, zIndex: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+  },
+  accountText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
   restore: { alignItems: 'center', paddingVertical: spacing.sm, marginBottom: spacing.xs },
   restoreText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
 

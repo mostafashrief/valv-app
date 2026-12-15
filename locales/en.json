@@ -378,7 +378,10 @@
       "odometer": "Live odometer — always know where your car stands"
     },
     "perYear": "{{price}} / year",
-    "perMonth": "{{price}} / month"
+    "perMonth": "{{price}} / month",
+    "terms": "Terms of Use",
+    "privacy": "Privacy Policy",
+    "account": "Account"
   },
   "errors": {
     "noInternet": "No internet connection",
@@ -529,9 +532,21 @@
     "empty": "No services recorded yet.",
     "noKm": "No km recorded",
     "atKm": "{{km}} KM",
-    "emptySub": "Log a service from the Home tab and it shows up here, grouped by milestone."
+    "emptySub": "Log a service from the Home tab and it shows up here, grouped by milestone.",
+    "service": "Service"
   },
   "booklet": {
     "photoPermission": "Allow photo access to upload your service booklet."
+  },
+  "notify": {
+    "overdueOne": "{{item}} is overdue",
+    "overdueMany": "{{count}} services are overdue",
+    "overdueOneBody": "Open Carvalv to log it and reset the reminder.",
+    "andMore": " and more",
+    "dueSoonOne": "{{item}} is coming up",
+    "dueSoonMany": "{{count}} services due soon",
+    "dueSoonBody": "Update your kilometers to see exact timing.",
+    "mileageTitle": "Update your kilometers",
+    "mileageBody": "Keeps your maintenance plan accurate. Takes 5 seconds."
   }
 }

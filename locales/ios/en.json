@@ -1,0 +1,4 @@
+{
+  "NSCameraUsageDescription": "Carvalv uses the camera to scan your odometer reading and photograph service receipts.",
+  "NSPhotoLibraryUsageDescription": "Carvalv uses your photos so you can attach service receipts and your service booklet to your car's maintenance history."
+}

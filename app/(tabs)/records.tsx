@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { useCar } from '../../lib/car-context';
+import { displayItemName } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
 
@@ -109,7 +110,7 @@ export default function Records() {
       cost_egp: r.cost_egp,
       notes: r.notes,
       receipt_url: r.receipt_url,
-      item_name: r.maintenance_items?.name ?? 'Service',
+      item_name: r.maintenance_items?.name ?? t('records.service'),
     }));
 
     setAllLogs(mapped);
@@ -239,7 +240,7 @@ export default function Records() {
                   {group.logs.map((log) => (
                     <View key={log.id} style={styles.logCard}>
                       <View style={styles.logTop}>
-                        <Text style={styles.logName}>{log.item_name}</Text>
+                        <Text style={styles.logName}>{displayItemName(log.item_name)}</Text>
                         {log.cost_egp != null
                           ? <Text style={styles.logCost}>{log.cost_egp.toLocaleString()} EGP</Text>
                           : <Text style={styles.logCostNone}>—</Text>
