@@ -112,7 +112,7 @@ supabase/
 - **Trial**: 3 months free, App Store intro offer (first 100 users get 1 year via offer codes, yearly product only)
 - **Monthly**: 29.99 EGP/month
 - **Yearly**: 249.99 EGP/year (shown as "Only 20.83 EGP/month")
-- RevenueCat entitlement: `pro`
+- RevenueCat entitlement: identifier `Pro` (capital P; the app matches it case-insensitively)
 - Product IDs: `com.carvalv.app.monthly`, `com.carvalv.app.yearly`
 - App Store Connect products created 28 Nov (intro offer 3 months on both). RevenueCat setup pending
 
