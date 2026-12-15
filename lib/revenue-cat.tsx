@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
 
+const ENTITLEMENT_ID = 'pro';
+
 // Purchases.configure() may only run once per app launch.
 let configured = false;
 
@@ -99,7 +101,11 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
   };
 
   const resolveStatus = (info: CustomerInfo): SubscriptionStatus => {
-    const entitlement = info.entitlements.active['pro'];
+    // The RevenueCat entitlement identifier is "Pro" (capital P) and identifiers
+    // can't be renamed. Looking up 'pro' exactly meant nobody was ever seen as
+    // subscribed, so even paying users stayed on the paywall. Match any case.
+    const key = Object.keys(info.entitlements.active).find((k) => k.toLowerCase() === ENTITLEMENT_ID);
+    const entitlement = key ? info.entitlements.active[key] : undefined;
     if (!entitlement) return 'expired';
     if (entitlement.periodType === 'TRIAL') return 'trial';
     return 'active';
