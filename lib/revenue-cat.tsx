@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesOffering } from 'react-native-purchases';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
 
@@ -15,11 +16,18 @@ interface RevenueCatContextValue {
   status: SubscriptionStatus;
   offering: PurchasesOffering | null;
   customerInfo: CustomerInfo | null;
-  purchaseMonthly: () => Promise<{ error?: string }>;
   purchaseYearly: () => Promise<{ error?: string }>;
   restorePurchases: () => Promise<{ error?: string }>;
   isProActive: boolean;
+  /** RevenueCat app user id (= Supabase user id), shown small on the paywall for support. */
+  appUserId: string | null;
+  /** Last RevenueCat error, shown small on the paywall so a stuck tester can tell us why. */
+  lastError: string | null;
 }
+
+// Last known status per user. A RevenueCat/network error must not lock a paying
+// user out: we fall back to what we last knew instead of "expired".
+const statusKey = (uid: string) => `rc_status_${uid}`;
 
 const RevenueCatContext = createContext<RevenueCatContextValue | undefined>(undefined);
 
@@ -27,6 +35,19 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
   const [status, setStatus] = useState<SubscriptionStatus>('loading');
   const [offering, setOffering] = useState<PurchasesOffering | null>(null);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
+
+  const applyStatus = (next: SubscriptionStatus) => {
+    setStatus(next);
+    if (userId && next !== 'loading') AsyncStorage.setItem(statusKey(userId), next).catch(() => {});
+  };
+
+  // On an error, use the cached status; with no cache, stay "expired" (paywall).
+  const failSoft = async (e: any) => {
+    setLastError(String(e?.code ?? e?.message ?? e).slice(0, 60));
+    const cached = userId ? await AsyncStorage.getItem(statusKey(userId)).catch(() => null) : null;
+    setStatus((cached as SubscriptionStatus) || 'expired');
+  };
 
   useEffect(() => {
     if (!userId) return;
@@ -44,7 +65,8 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     const onInfo = (info: CustomerInfo) => {
       if (cancelled) return;
       setCustomerInfo(info);
-      setStatus(resolveStatus(info));
+      setLastError(null);
+      applyStatus(resolveStatus(info));
     };
 
     (async () => {
@@ -57,8 +79,8 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
         } else {
           await Purchases.logIn(userId);
         }
-      } catch {
-        if (!cancelled) setStatus('expired');
+      } catch (e) {
+        if (!cancelled) failSoft(e);
         return;
       }
       if (cancelled) return;
@@ -87,9 +109,10 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     try {
       const info = await Purchases.getCustomerInfo();
       setCustomerInfo(info);
-      setStatus(resolveStatus(info));
-    } catch {
-      setStatus('expired');
+      setLastError(null);
+      applyStatus(resolveStatus(info));
+    } catch (e) {
+      failSoft(e);
     }
   };
 
@@ -97,7 +120,10 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     try {
       const offerings = await Purchases.getOfferings();
       if (offerings.current) setOffering(offerings.current);
-    } catch {}
+      else setLastError('no current offering');
+    } catch (e: any) {
+      setLastError(String(e?.code ?? e?.message ?? e).slice(0, 60));
+    }
   };
 
   const resolveStatus = (info: CustomerInfo): SubscriptionStatus => {
@@ -111,18 +137,6 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     return 'active';
   };
 
-  const purchaseMonthly = async () => {
-    try {
-      const monthly = offering?.monthly;
-      if (!monthly) return { error: 'Monthly plan not available' };
-      await Purchases.purchasePackage(monthly);
-      return {};
-    } catch (e: any) {
-      if (e.userCancelled) return {};
-      return { error: e.message ?? 'Purchase failed' };
-    }
-  };
-
   const purchaseYearly = async () => {
     try {
       const annual = offering?.annual;
@@ -131,6 +145,7 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
       return {};
     } catch (e: any) {
       if (e.userCancelled) return {};
+      setLastError(String(e?.code ?? e?.message ?? e).slice(0, 60));
       return { error: e.message ?? 'Purchase failed' };
     }
   };
@@ -139,7 +154,7 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     try {
       const info = await Purchases.restorePurchases();
       setCustomerInfo(info);
-      setStatus(resolveStatus(info));
+      applyStatus(resolveStatus(info));
       return {};
     } catch (e: any) {
       return { error: e.message ?? 'Restore failed' };
@@ -151,8 +166,8 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
   return (
     <RevenueCatContext.Provider value={{
       status, offering, customerInfo,
-      purchaseMonthly, purchaseYearly, restorePurchases,
-      isProActive,
+      purchaseYearly, restorePurchases,
+      isProActive, appUserId: userId || null, lastError,
     }}>
       {children}
     </RevenueCatContext.Provider>

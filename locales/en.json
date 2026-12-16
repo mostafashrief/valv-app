@@ -359,9 +359,7 @@
     "badge": "3 MONTHS FREE",
     "title": "Know your car.\nBefore it surprises you.",
     "subtitle": "Start free. Full access for 3 months.\nCancel anytime — no questions asked.",
-    "bestValue": "BEST VALUE · SAVE {{percent}}%",
     "yearly": "Yearly",
-    "monthly": "Monthly",
     "yearlyBreakdown": "Only {{price}} a month",
     "cta": "Start my 3 free months",
     "noChargeToday": "No charge today. {{price}} after trial ends.",
@@ -378,7 +376,6 @@
       "odometer": "Live odometer — always know where your car stands"
     },
     "perYear": "{{price}} / year",
-    "perMonth": "{{price}} / month",
     "terms": "Terms of Use",
     "privacy": "Privacy Policy",
     "account": "Account"

@@ -16,26 +16,21 @@ import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
 export default function Paywall() {
   const { t } = useTranslation();
-  const { offering, purchaseMonthly, purchaseYearly, restorePurchases, status, isProActive } = useRevenueCat();
-  const [selected, setSelected] = useState<'monthly' | 'yearly'>('yearly');
+  const { offering, purchaseYearly, restorePurchases, status, isProActive, appUserId, lastError } = useRevenueCat();
   const [loading, setLoading] = useState(false);
 
   // Read prices from RevenueCat; fall back to hardcoded EGP values
   // Everything price-related comes from the App Store product, so it is always
   // in the shopper's own currency. Hardcoded EGP text sat next to Apple's USD
   // price in TestFlight ("$4.99 / year · Only 20.83 EGP/month").
-  const monthlyProduct = offering?.monthly?.product;
+  // One plan only (founder decision 16 Dec): annual with a 3-month free trial.
   const yearlyProduct = offering?.annual?.product;
-  const monthlyPrice = monthlyProduct?.priceString ?? '29.99 EGP';
   const yearlyPrice  = yearlyProduct?.priceString  ?? '249.99 EGP';
   const yearlyPerMonth = yearlyProduct?.pricePerMonthString ?? '20.83 EGP';
-  const savingsPct = monthlyProduct && yearlyProduct && monthlyProduct.price > 0
-    ? Math.round((1 - yearlyProduct.price / (monthlyProduct.price * 12)) * 100)
-    : 31;
 
   const handleSubscribe = async () => {
     setLoading(true);
-    const result = selected === 'yearly' ? await purchaseYearly() : await purchaseMonthly();
+    const result = await purchaseYearly();
     setLoading(false);
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
@@ -113,47 +108,18 @@ export default function Paywall() {
           ))}
         </View>
 
-        {/* Plan selector */}
+        {/* The one plan */}
         <View style={styles.plans}>
-          {/* Yearly — prominent, default */}
-          <Pressable
-            style={[styles.plan, styles.planYearly, selected === 'yearly' && styles.planActive]}
-            onPress={() => setSelected('yearly')}
-          >
-            <View style={styles.planBestBadge}>
-              <Text style={styles.planBestText}>{t('paywall.bestValue', { percent: savingsPct })}</Text>
-            </View>
+          <View style={[styles.plan, styles.planActive]}>
             <View style={styles.planContent}>
               <View style={styles.planLeft}>
-                <Text style={[styles.planName, selected === 'yearly' && styles.planNameActive]}>
-                  {t('paywall.yearly')}
-                </Text>
+                <Text style={[styles.planName, styles.planNameActive]}>{t('paywall.yearly')}</Text>
                 <Text style={styles.planPrice}>{t('paywall.perYear', { price: yearlyPrice })}</Text>
                 <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown', { price: yearlyPerMonth })}</Text>
               </View>
-              <View style={[styles.radio, selected === 'yearly' && styles.radioActive]}>
-                {selected === 'yearly' && <View style={styles.radioDot} />}
-              </View>
+              <Icon name="check-circle" size={22} color={colors.orange} />
             </View>
-          </Pressable>
-
-          {/* Monthly */}
-          <Pressable
-            style={[styles.plan, selected === 'monthly' && styles.planActive]}
-            onPress={() => setSelected('monthly')}
-          >
-            <View style={styles.planContent}>
-              <View style={styles.planLeft}>
-                <Text style={[styles.planName, selected === 'monthly' && styles.planNameActive]}>
-                  {t('paywall.monthly')}
-                </Text>
-                <Text style={styles.planPrice}>{t('paywall.perMonth', { price: monthlyPrice })}</Text>
-              </View>
-              <View style={[styles.radio, selected === 'monthly' && styles.radioActive]}>
-                {selected === 'monthly' && <View style={styles.radioDot} />}
-              </View>
-            </View>
-          </Pressable>
+          </View>
         </View>
 
         {/* CTA */}
@@ -165,7 +131,7 @@ export default function Paywall() {
         </Pressable>
 
         <Text style={styles.ctaHint}>
-          {t('paywall.noChargeToday', { price: selected === 'yearly' ? yearlyPrice : monthlyPrice })}
+          {t('paywall.noChargeToday', { price: yearlyPrice })}
         </Text>
 
         {/* Trust signals */}
@@ -193,6 +159,12 @@ export default function Paywall() {
         )}
 
         <Text style={styles.legal}>{t('paywall.legal')}</Text>
+        {/* Support line: lets us find this account in RevenueCat when someone is stuck. */}
+        {!!appUserId && (
+          <Text style={styles.diag} selectable>
+            ID {appUserId.slice(0, 8)}{lastError ? ` · ${lastError}` : ''}
+          </Text>
+        )}
         {/* Apple requires working Terms of Use (EULA) and Privacy Policy links on
             every subscription screen (App Review Guideline 3.1.2). */}
         <View style={styles.legalLinks}>
@@ -260,20 +232,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  planYearly: {},
   planActive: { borderColor: colors.orange },
-  planBestBadge: {
-    backgroundColor: colors.orange,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-  },
-  planBestText: {
-    ...typography.label,
-    color: colors.engineBlack,
-    fontSize: 10,
-    letterSpacing: 0.8,
-  },
+  diag: { ...typography.label, color: colors.textMuted, fontSize: 10, textAlign: 'center', marginTop: spacing.sm, opacity: 0.6 },
   planContent: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -286,22 +246,6 @@ const styles = StyleSheet.create({
   planPrice: { ...typography.mono, color: colors.textMuted, fontSize: 13, marginTop: 2 },
   planPriceMonthly: { ...typography.label, color: colors.healthy, fontSize: 11, marginTop: 2 },
 
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioActive: { borderColor: colors.orange },
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: colors.orange,
-  },
 
   cta: {
     backgroundColor: colors.orange,
