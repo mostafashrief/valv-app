@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesOffering } from 'react-native-purchases';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { scheduleTrialEndingReminder } from './notifications';
 
 const IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
 
@@ -133,7 +134,12 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     const key = Object.keys(info.entitlements.active).find((k) => k.toLowerCase() === ENTITLEMENT_ID);
     const entitlement = key ? info.entitlements.active[key] : undefined;
     if (!entitlement) return 'expired';
-    if (entitlement.periodType === 'TRIAL') return 'trial';
+    if (entitlement.periodType === 'TRIAL') {
+      // Only warn if it will actually renew (they haven't cancelled already).
+      const ends = entitlement.willRenew && entitlement.expirationDate ? new Date(entitlement.expirationDate) : null;
+      scheduleTrialEndingReminder(ends).catch(() => {});
+      return 'trial';
+    }
     return 'active';
   };
 

@@ -172,6 +172,35 @@ export async function scheduleMileageReminder(frequency: MileageReminderFrequenc
   });
 }
 
+// ─── trial ending reminder ────────────────────────────────────────────────────
+
+/**
+ * One heads-up 7 days before the free trial converts to the paid year.
+ * Apple doesn't send one; an honest warning means fewer refunds and 1-star reviews.
+ * Only schedules if notifications are already allowed (never prompts).
+ */
+export async function scheduleTrialEndingReminder(expiresAt: Date | null) {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const n of scheduled) {
+    if ((n.content.data as any)?.type === 'trialEnding') {
+      await Notifications.cancelScheduledNotificationAsync(n.identifier);
+    }
+  }
+  if (!expiresAt) return;
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted') return;
+  const fireAt = new Date(expiresAt.getTime() - 7 * 24 * 60 * 60 * 1000);
+  if (fireAt.getTime() <= Date.now()) return;
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: i18n.t('notify.trialEndingTitle'),
+      body: i18n.t('notify.trialEndingBody'),
+      data: { type: 'trialEnding' },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt },
+  });
+}
+
 // ─── foreground reschedule ────────────────────────────────────────────────────
 
 const RESCHEDULE_KEY = 'last_maintenance_reschedule';

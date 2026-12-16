@@ -15,12 +15,12 @@
   },
   "auth": {
     "choiceTitle": "One tap to get started.",
-    "choiceSub": "Takes 30 seconds. Free for 3 months.",
+    "choiceSub": "Takes 30 seconds. Free for 6 months.",
     "withGoogle": "Continue with Google",
     "withEmail": "Or use your email",
     "withPhone": "Continue with phone number",
     "signUpTitle": "Create your account.",
-    "signUpSub": "Free for 3 months — cancel anytime.",
+    "signUpSub": "Free for 6 months — cancel anytime.",
     "signInTitle": "Welcome back.",
     "signInSub": "Good to see you again.",
     "emailPlaceholder": "your@email.com",
@@ -47,7 +47,7 @@
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
     "welcomeSubheadline": "Exact service schedules, smart reminders, and full history — built for your car.",
-    "welcomeTrust": "Free for 3 months · Cancel anytime",
+    "welcomeTrust": "Free for 6 months · Cancel anytime",
     "welcomeCta": "Start for free",
     "welcomeSkip": "Skip for now",
     "brandStep": "Who made your car?",
@@ -344,7 +344,7 @@
       "subtitle": "One last thing before we show you your car's schedule.",
       "saving": "Building your schedule…",
       "cta": "See my schedule",
-      "hint": "Free for 3 months — cancel anytime"
+      "hint": "Free for 6 months — cancel anytime"
     },
     "booklet": {
       "title": "Upload your service booklet",
@@ -356,12 +356,12 @@
     }
   },
   "paywall": {
-    "badge": "3 MONTHS FREE",
+    "badge": "6 MONTHS FREE",
     "title": "Know your car.\nBefore it surprises you.",
-    "subtitle": "Start free. Full access for 3 months.\nCancel anytime — no questions asked.",
+    "subtitle": "Start free. Full access for 6 months.\nCancel anytime — no questions asked.",
     "yearly": "Yearly",
     "yearlyBreakdown": "Only {{price}} a month",
-    "cta": "Start my 3 free months",
+    "cta": "Start my 6 free months",
     "noChargeToday": "No charge today. {{price}} after trial ends.",
     "cancelAnytime": "Cancel anytime",
     "secure": "Secure",
@@ -546,6 +546,8 @@
     "dueSoonMany": "{{count}} services due soon",
     "dueSoonBody": "Update your kilometers to see exact timing.",
     "mileageTitle": "Update your kilometers",
-    "mileageBody": "Keeps your maintenance plan accurate. Takes 5 seconds."
+    "mileageBody": "Keeps your maintenance plan accurate. Takes 5 seconds.",
+    "trialEndingTitle": "Your free months end in 7 days",
+    "trialEndingBody": "Your Carvalv year starts then (249.99 EGP). Don't want it? Cancel in iPhone Settings → Apple ID → Subscriptions."
   }
 }
