@@ -22,7 +22,8 @@ const MANUAL_NAMES = ['gearbox oil', 'manual transmission oil'];
 
 function filterItem(name: string, transmission: string, timingSystem: string): boolean {
   const n = name.toLowerCase();
-  if (TIMING_BELT_NAMES.some((t) => n.includes(t))) return timingSystem === 'belt';
+  // Unknown timing keeps the belt item (a needless reminder beats a snapped belt).
+  if (TIMING_BELT_NAMES.some((t) => n.includes(t))) return timingSystem !== 'chain';
   if (DSG_NAMES.some((t) => n.includes(t)))         return transmission === 'dsg';
   if (CVT_NAMES.some((t) => n.includes(t)))         return transmission === 'cvt';
   if (AT_NAMES.some((t) => n.includes(t)))          return transmission === 'automatic';
@@ -83,7 +84,7 @@ export default function DoneStep() {
         (s.year_from == null || s.year_from <= draft.year!) &&
         (s.year_to   == null || s.year_to   >= draft.year!)
       )
-      .filter((s) => filterItem(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'chain'));
+      .filter((s) => filterItem(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'));
 
     const currentKm = draft.mileageKm ?? 0;
     const now = new Date().toISOString();

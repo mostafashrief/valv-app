@@ -10,42 +10,10 @@ import { Button } from '../../components/Button';
 import { supabase } from '../../lib/supabase';
 import { CAR_BRANDS_SEED, MODEL_YEAR_RANGES } from '../../data/cars-seed';
 import { colors, radii, spacing, typography } from '../../constants/theme';
-import type { TransmissionType, TimingSystemType } from '../../types/car';
 import { parseUserInt } from '../../lib/numbers';
+import { inferEngineConfig } from '../../lib/engine-inference';
 
 const CURRENT_YEAR = new Date().getFullYear();
-
-async function inferEngineConfig(brand: string, model: string) {
-  const { data } = await supabase
-    .from('maintenance_schedules')
-    .select('name')
-    .eq('brand', brand)
-    .eq('model', model)
-    .eq('data_source', 'official_dealer');
-
-  if (!data || data.length === 0) return null;
-  const names = data.map((r: any) => r.name.toLowerCase());
-
-  // Only infer the gearbox when the schedule covers a single type. Schedules that
-  // list several (e.g. Nissan: CVT fluid + manual transmission oil) return null so
-  // the user picks theirs on the engine step instead of being assumed CVT.
-  const has = {
-    dsg: names.some((n: string) => n.includes('dsg') || n.includes('dct')),
-    cvt: names.some((n: string) => n.includes('cvt')),
-    manual: names.some((n: string) => n.includes('gearbox oil') || n.includes('manual transmission oil')),
-  };
-  if (Object.values(has).filter(Boolean).length > 1) return null;
-  let transmission: TransmissionType = 'automatic';
-  if (has.dsg) transmission = 'dsg';
-  else if (has.cvt) transmission = 'cvt';
-  else if (has.manual) transmission = 'manual';
-
-  const timingSystem: TimingSystemType = names.some((n: string) =>
-    n.includes('timing belt'),
-  ) ? 'belt' : 'chain';
-
-  return { transmission, timingSystem };
-}
 
 function SectionLabel({ label }: { label: string }) {
   return <Text style={styles.sectionLabel}>{label}</Text>;
@@ -93,14 +61,9 @@ export default function CarDetailsStep() {
     setDraft({ brand, model, year: year!, mileageKm: mileage });
 
     const inferred = await inferEngineConfig(brand, model);
-    if (inferred) {
-      setDraft({ brand, model, year: year!, mileageKm: mileage, ...inferred });
-      setLoading(false);
-      router.push('/onboarding/confirm');
-    } else {
-      setLoading(false);
-      router.push('/onboarding/engine');
-    }
+    setDraft({ brand, model, year: year!, mileageKm: mileage, ...inferred });
+    setLoading(false);
+    router.push('/onboarding/done');
   };
 
   const handleBrandSelect = (b: string) => {
