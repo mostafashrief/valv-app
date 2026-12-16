@@ -1,3 +1,5 @@
+import { toLatinDigits } from '../../lib/numbers';
+import { isValidEgyptMobile, toE164 } from '../../lib/phone';
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
@@ -36,7 +38,7 @@ const ACQUISITION_OPTIONS: { value: AcquisitionSource; label: string }[] = [
 ];
 
 function Field({
-  label, placeholder, value, onChangeText, keyboardType, autoCapitalize, optional,
+  label, placeholder, value, onChangeText, keyboardType, autoCapitalize, optional, hint, error,
 }: {
   label: string;
   placeholder: string;
@@ -45,6 +47,8 @@ function Field({
   keyboardType?: any;
   autoCapitalize?: 'none' | 'words' | 'sentences';
   optional?: boolean;
+  hint?: string;
+  error?: string;
 }) {
   const { t } = useTranslation();
   return (
@@ -62,6 +66,9 @@ function Field({
         keyboardType={keyboardType ?? 'default'}
         autoCapitalize={autoCapitalize ?? 'words'}
       />
+      {!!(error || hint) && (
+        <Text style={[styles.fieldHint, !!error && { color: colors.overdue }]}>{error || hint}</Text>
+      )}
     </View>
   );
 }
@@ -162,8 +169,14 @@ export default function QuizName() {
   const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | undefined>();
 
   const ageNum = parseUserInt(age);
+  const phoneLocal = toLatinDigits(phone);
+  const phoneOk = isValidEgyptMobile(phoneLocal);
+  const phoneDigits = phoneLocal.replace(/\D/g, '');
+  // Only nag once they've typed a full-length number.
+  const phoneError = phoneDigits.length >= 11 && !phoneOk ? t('intro.phoneInvalid') : undefined;
   const isValid =
     firstName.trim().length > 0 &&
+    phoneOk &&
     city.trim().length > 0 &&
     gender != null;
 
@@ -174,7 +187,7 @@ export default function QuizName() {
       lastName:          lastName.trim() || undefined,
       age:               (!Number.isNaN(ageNum) && ageNum >= 16 && ageNum <= 100) ? ageNum : undefined,
       city:              city.trim(),
-      phone:             phone.trim() || undefined,
+      phone:             toE164(phoneLocal),
       gender,
       acquisitionSource,
     });
@@ -214,6 +227,17 @@ export default function QuizName() {
             />
 
             <CityPicker value={city} onSelect={setCity} />
+
+            <Field
+              label={t('intro.phone')}
+              placeholder="01012345678"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              autoCapitalize="none"
+              hint={t('intro.phoneWhy')}
+              error={phoneError}
+            />
           </View>
 
           {/* Optional section */}
@@ -233,15 +257,6 @@ export default function QuizName() {
               value={age}
               onChangeText={setAge}
               keyboardType="number-pad"
-              autoCapitalize="none"
-              optional
-            />
-            <Field
-              label={t('intro.phone')}
-              placeholder="e.g. 01012345678"
-              value={phone}
-              onChangeText={setPhone}
-              keyboardType="phone-pad"
               autoCapitalize="none"
               optional
             />
@@ -292,6 +307,7 @@ const styles = StyleSheet.create({
   },
 
   field:      { marginBottom: spacing.md },
+  fieldHint:  { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: 6, lineHeight: 17 },
   fieldLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 6 },
   fieldLabel: { ...typography.label, color: colors.textMuted, fontSize: 11 },
   optionalTag: {

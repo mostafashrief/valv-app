@@ -521,7 +521,9 @@
     "nextAddCar": "Next: add your car",
     "fillRequired": "Fill in the required fields above",
     "uploading": "Uploading…",
-    "continue": "Continue"
+    "continue": "Continue",
+    "phoneWhy": "For WhatsApp service reminders and to recover your account. We never share it.",
+    "phoneInvalid": "That doesn't look like an Egyptian mobile number (01X XXXX XXXX)."
   },
   "records": {
     "label": "RECORDS",
