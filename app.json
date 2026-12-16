@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "carvalv",
+    "name": "Carvalv",
     "slug": "carvalv-app",
     "scheme": "carvalv",
     "version": "1.0.0",
@@ -12,7 +12,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.carvalv.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Carvalv"
       }
     },
     "android": {

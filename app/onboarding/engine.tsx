@@ -40,8 +40,8 @@ export default function EngineStep() {
     <OnboardingShell
       step={5}
       totalSteps={6}
-      title="{t('setup.engineTitle')}"
-      subtitle="{t('setup.engineSubtitle')}"
+      title={t('setup.engineTitle')}
+      subtitle={t('setup.engineSubtitle')}
       footer={<Button label={t('common.next')} onPress={handleNext} disabled={!canContinue} />}
     >
       <ScrollView showsVerticalScrollIndicator={false}>

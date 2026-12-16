@@ -100,7 +100,7 @@ export default function SuggestStep() {
           </View>
         </View>
         <View style={styles.footer}>
-          <Button label="{t('setup.backToCars')}" onPress={() => router.back()} />
+          <Button label={t('setup.backToCars')} onPress={() => router.back()} />
         </View>
       </SafeAreaView>
     );

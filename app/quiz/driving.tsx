@@ -57,7 +57,7 @@ export default function QuizDriving() {
       </View>
 
       <View style={styles.footer}>
-        <Button label="{t('intro.finish')}" onPress={handleNext} disabled={!selected} />
+        <Button label={t('intro.finish')} onPress={handleNext} disabled={!selected} />
       </View>
     </SafeAreaView>
   );
