@@ -67,7 +67,11 @@
     "notificationsNote": "You can change this anytime in Settings.",
     "doneTitle": "Your car is set up.",
     "doneSubtitle": "Maintenance schedule loaded. We'll ping you before anything is due.",
-    "brandHint": "Pick your brand — we'll load its exact service schedule."
+    "brandHint": "Pick your brand — we'll load its exact service schedule.",
+    "gearboxTitle": "Is your car automatic or manual?",
+    "gearboxHint": "So we remind you about the right gearbox oil.",
+    "gearboxAuto": "Automatic",
+    "gearboxManual": "Manual (has a clutch pedal)"
   },
   "home": {
     "title": "Your car's status",

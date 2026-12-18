@@ -6,6 +6,7 @@ import { OnboardingShell } from '../../components/OnboardingShell';
 import { Button } from '../../components/Button';
 import { useOnboarding } from '../../lib/onboarding-context';
 import { inferEngineConfig } from '../../lib/engine-inference';
+import { asksGearbox } from '../../data/cars-seed';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { parseUserInt } from '../../lib/numbers';
 
@@ -29,7 +30,7 @@ export default function MileageStep() {
       : { transmission: 'automatic' as const };
     setDraft({ mileageKm: mileage, ...inferred });
     setLoading(false);
-    router.push('/onboarding/done');
+    router.push(asksGearbox(draft.brand, draft.model) ? '/onboarding/gearbox' : '/onboarding/done');
   };
 
   return (

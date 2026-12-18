@@ -8,7 +8,7 @@ import { useOnboarding } from '../../lib/onboarding-context';
 import { useQuiz } from '../../lib/quiz-context';
 import { Button } from '../../components/Button';
 import { supabase } from '../../lib/supabase';
-import { CAR_BRANDS_SEED, MODEL_YEAR_RANGES } from '../../data/cars-seed';
+import { CAR_BRANDS_SEED, MODEL_YEAR_RANGES, asksGearbox } from '../../data/cars-seed';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { parseUserInt } from '../../lib/numbers';
 import { inferEngineConfig } from '../../lib/engine-inference';
@@ -63,7 +63,7 @@ export default function CarDetailsStep() {
     const inferred = await inferEngineConfig(brand, model);
     setDraft({ brand, model, year: year!, mileageKm: mileage, ...inferred });
     setLoading(false);
-    router.push('/onboarding/done');
+    router.push(asksGearbox(brand, model) ? '/onboarding/gearbox' : '/onboarding/done');
   };
 
   const handleBrandSelect = (b: string) => {

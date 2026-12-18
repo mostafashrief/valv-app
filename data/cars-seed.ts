@@ -192,3 +192,20 @@ function mergeBrands(base: CarBrandSeed[], extra: CarBrandSeed[]): CarBrandSeed[
 export const CAR_BRANDS_SEED: CarBrandSeed[] = mergeBrands(BASE_BRANDS, EXTRA_BRANDS);
 // Base ranges first: Array.find returns them before any generated duplicate.
 export const MODEL_YEAR_RANGES: ModelYearRange[] = [...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES];
+
+// Older / budget models often sold MANUAL in Egypt: only these get the one
+// "Automatic or manual?" question in setup (founder decision 18 Dec: target users
+// drive newer automatics; everything else is assumed automatic, CVT/DSG inferred).
+// Keys: "Brand|Model" exactly as in the picker.
+export const ASK_GEARBOX: string[] = [
+  'Chevrolet|Lanos', 'Chevrolet|Optra', 'Chevrolet|Aveo',
+  'Hyundai|Verna', 'Hyundai|Accent RB', 'Hyundai|i10',
+  'Renault|Logan', 'Renault|Sandero',
+  'BYD|F3', 'Kia|Rio', 'Kia|Picanto', 'Fiat|Tipo',
+  'Mitsubishi|Lancer', 'Suzuki|Swift', 'Suzuki|Dzire',
+  'Skoda|Octavia A5', 'Nissan|Sunny',
+];
+
+export function asksGearbox(brand?: string, model?: string): boolean {
+  return !!brand && !!model && ASK_GEARBOX.includes(`${brand}|${model}`);
+}
