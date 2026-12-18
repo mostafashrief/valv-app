@@ -15,7 +15,7 @@ export default function GearboxStep() {
   const choose = (manual: boolean) => {
     if (manual) setDraft({ transmission: 'manual' });
     else if (!draft.transmission || draft.transmission === 'manual') setDraft({ transmission: 'automatic' });
-    router.push('/onboarding/done');
+    router.push('/onboarding/oil');
   };
 
   return (

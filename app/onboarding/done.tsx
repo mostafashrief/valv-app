@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { useCar } from '../../lib/car-context';
+import { OIL_DEFAULT_REMIND_KM, OIL_SOURCE, gradeForUnsure, isEngineOilItem } from '../../lib/oil';
 import { useOnboarding } from '../../lib/onboarding-context';
 import { useQuiz } from '../../lib/quiz-context';
 import { supabase } from '../../lib/supabase';
@@ -98,15 +99,20 @@ export default function DoneStep() {
     const now = new Date().toISOString();
     const lastCheckpoint = (km: number) => Math.floor(currentKm / km) * km;
 
-    const itemsToInsert = items.map((s) => ({
+    const oilKm = draft.oilRemindKm ?? OIL_DEFAULT_REMIND_KM[gradeForUnsure(currentKm)];
+    const itemsToInsert = items.map((s) => {
+      const oil = isEngineOilItem(s.name);
+      const intervalKm = oil ? oilKm : s.interval_km;
+      return {
       car_id: car.id,
       name: s.name,
-      interval_km: s.interval_km ?? null,
+      interval_km: intervalKm ?? null,
       interval_days: s.interval_days ?? null,
-      last_done_at_km: s.interval_km ? lastCheckpoint(s.interval_km) : null,
+      last_done_at_km: intervalKm ? lastCheckpoint(intervalKm) : null,
       last_done_at: s.interval_days ? now : null,
-      source: scheduleSourceTag(s.data_source, draft.brand as string),
-    }));
+      source: oil ? OIL_SOURCE : scheduleSourceTag(s.data_source, draft.brand as string),
+    };
+    });
 
     setLoading(false);
     setPendingItems(itemsToInsert as any, currentKm);

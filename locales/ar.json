@@ -71,7 +71,15 @@
     "gearboxTitle": "عربيتك أوتوماتيك ولا مانيوال؟",
     "gearboxHint": "عشان نفكّرك بزيت الفتيس الصح.",
     "gearboxAuto": "أوتوماتيك",
-    "gearboxManual": "مانيوال (فيها دواسة دبرياج)"
+    "gearboxManual": "مانيوال (فيها دواسة دبرياج)",
+    "oilTitle": "الميكانيكي بيحطلك زيت كام؟",
+    "oilHint": "هنفكّرك بدري شوية عشان متتأخرش. تقدر تغيّرها في أي وقت.",
+    "oil10k": "زيت 10 آلاف",
+    "oil10kSub": "5W-30 · 5W-40 · 10W-40 · نفكّرك عند 8,000 كم",
+    "oil5k": "زيت 5 آلاف",
+    "oil5kSub": "20W-50 · نفكّرك عند 4,000 كم",
+    "oilUnsure": "مش متأكد",
+    "oilUnsureSub": "هنختار حسب عداد عربيتك"
   },
   "home": {
     "title": "حالة سيارتك",
@@ -127,7 +135,8 @@
     "scanFailed": "التصوير منفعش",
     "scanManual": "اكتب الكيلومترات بإيدك.",
     "streak_one": "أسبوع ورا بعض",
-    "streak_other": "{{count}} أسابيع ورا بعض"
+    "streak_other": "{{count}} أسابيع ورا بعض",
+    "sourceOil": "حسب زيتك"
   },
   "history": {
     "title": "سجل صيانة سيارتك",
@@ -215,7 +224,12 @@
     "everyDays_one": "كل يوم",
     "everyDays_other": "كل {{count}} يوم",
     "totalSpent": "إجمالي المصروف: {{amount}} جنيه",
-    "editTitle": "تعديل سجل الصيانة"
+    "editTitle": "تعديل سجل الصيانة",
+    "oilChange": "غيّر التذكير",
+    "oilRemindTitle": "فكّرني كل…",
+    "oilCustom": "رقم تاني…",
+    "oilCustomPrompt": "فكّرني كل كام كيلو؟",
+    "oilInvalid": "اكتب رقم من 1,000 لـ 30,000."
   },
   "profile": {
     "label": "الحساب",

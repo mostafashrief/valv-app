@@ -16,6 +16,7 @@ import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { parseUserInt, toLatinDigits } from '../../lib/numbers';
 import { BackChevron, Icon } from '../../components/Icon';
 import { displayItemName } from '../../lib/itemNames';
+import { OIL_REMIND_CHOICES, OIL_SOURCE, isEngineOilItem } from '../../lib/oil';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const PARSE_RECEIPT_FN = `${SUPABASE_URL}/functions/v1/parse-receipt`;
@@ -229,6 +230,33 @@ export default function ItemDetail() {
     reloadCars();
   };
 
+  // Oil reminder: the user picks any km (we only remind). Applies to every oil-change
+  // item of this car (oil, filter, drain plug seal) so they stay in step.
+  const applyOilReminder = async (km: number) => {
+    if (!activeCar) return;
+    const { data: carItems } = await supabase.from('maintenance_items').select('id, name').eq('car_id', activeCar.id);
+    const ids = (carItems ?? []).filter((r: any) => isEngineOilItem(r.name)).map((r: any) => r.id);
+    if (ids.length === 0) return;
+    const { error: err } = await supabase.from('maintenance_items').update({ interval_km: km, source: OIL_SOURCE }).in('id', ids);
+    if (err) { Alert.alert(t('errors.generic'), err.message); return; }
+    loadData();
+  };
+
+  const changeOilReminder = () => {
+    Alert.alert(t('itemDetail.oilRemindTitle'), undefined, [
+      ...OIL_REMIND_CHOICES.map((km) => ({ text: `${km.toLocaleString('en-US')} km`, onPress: () => applyOilReminder(km) })),
+      {
+        text: t('itemDetail.oilCustom'),
+        onPress: () => Alert.prompt(t('itemDetail.oilCustomPrompt'), undefined, (v?: string) => {
+          const n = parseUserInt(v ?? '');
+          if (Number.isNaN(n) || n < 1000 || n > 30000) { Alert.alert(t('itemDetail.oilInvalid')); return; }
+          applyOilReminder(n);
+        }, 'plain-text', '', 'number-pad'),
+      },
+      { text: t('common.cancel'), style: 'cancel' as const },
+    ]);
+  };
+
   if (loading || !item) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
@@ -266,6 +294,11 @@ export default function ItemDetail() {
           <Text style={styles.statusLine}>{status.overdueLine || t('itemDetail.upToDate')}</Text>
           {item.intervalKm && (
             <Text style={styles.statusSub}>{t('itemDetail.everyKm', { km: item.intervalKm.toLocaleString('en-US') })}</Text>
+          )}
+          {isEngineOilItem(item.name) && (
+            <Pressable onPress={changeOilReminder} style={styles.oilBtn}>
+              <Text style={styles.oilBtnText}>{t('itemDetail.oilChange')}</Text>
+            </Pressable>
           )}
           {item.intervalDays && (
             <Text style={styles.statusSub}>{t('itemDetail.everyDays', { count: item.intervalDays })}</Text>
@@ -449,6 +482,8 @@ const styles = StyleSheet.create({
   logDate: { ...typography.label, color: colors.textMuted },
   logCost: { ...typography.mono, color: colors.orange, fontSize: 13 },
   logKm: { ...typography.mono, color: colors.text, fontSize: 12, marginTop: 2 },
+  oilBtn: { alignSelf: 'flex-start', marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.orange },
+  oilBtnText: { ...typography.label, color: colors.orange, fontSize: 12 },
   editBtn: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
   editBtnText: { ...typography.label, color: colors.textMuted, fontSize: 11 },
   logNotes: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 4 },

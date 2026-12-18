@@ -30,7 +30,7 @@ export default function MileageStep() {
       : { transmission: 'automatic' as const };
     setDraft({ mileageKm: mileage, ...inferred });
     setLoading(false);
-    router.push(asksGearbox(draft.brand, draft.model) ? '/onboarding/gearbox' : '/onboarding/done');
+    router.push(asksGearbox(draft.brand, draft.model) ? '/onboarding/gearbox' : '/onboarding/oil');
   };
 
   return (
