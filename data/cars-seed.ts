@@ -190,20 +190,32 @@ function mergeBrands(base: CarBrandSeed[], extra: CarBrandSeed[]): CarBrandSeed[
 }
 
 export const CAR_BRANDS_SEED: CarBrandSeed[] = mergeBrands(BASE_BRANDS, EXTRA_BRANDS);
-// Base ranges first: Array.find returns them before any generated duplicate.
-export const MODEL_YEAR_RANGES: ModelYearRange[] = [...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES];
+// One range per model: older generations researched in Dec 2026 share the model name
+// (Elantra 2007+ = HD/MD/AD/CN7); each schedule row keeps its own year bounds.
+function mergeRanges(all: ModelYearRange[]): ModelYearRange[] {
+  const out: ModelYearRange[] = [];
+  for (const r of all) {
+    const hit = out.find((o) => o.brand === r.brand && o.model === r.model);
+    if (!hit) { out.push({ ...r }); continue; }
+    hit.yearFrom = Math.min(hit.yearFrom, r.yearFrom);
+    hit.yearTo = hit.yearTo == null || r.yearTo == null ? null : Math.max(hit.yearTo, r.yearTo);
+  }
+  return out;
+}
+export const MODEL_YEAR_RANGES: ModelYearRange[] = mergeRanges([...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES]);
 
 // Older / budget models often sold MANUAL in Egypt: only these get the one
 // "Automatic or manual?" question in setup (founder decision 18 Dec: target users
 // drive newer automatics; everything else is assumed automatic, CVT/DSG inferred).
 // Keys: "Brand|Model" exactly as in the picker.
 export const ASK_GEARBOX: string[] = [
-  'Chevrolet|Lanos', 'Chevrolet|Optra', 'Chevrolet|Aveo',
-  'Hyundai|Verna', 'Hyundai|Accent RB', 'Hyundai|i10',
+  'Chevrolet|Lanos', 'Chevrolet|Optra (2009–2014)', 'Chevrolet|Optra (2014–2024)', 'Chevrolet|Aveo',
+  'Hyundai|Accent RB', 'Hyundai|Elantra HD', 'Hyundai|Grand i10',
+  'Kia|Rio', 'Kia|Pegas', 'Kia|Picanto', 'Kia|Cerato',
   'Renault|Logan', 'Renault|Sandero',
-  'BYD|F3', 'Kia|Rio', 'Kia|Picanto', 'Fiat|Tipo',
-  'Mitsubishi|Lancer', 'Suzuki|Swift', 'Suzuki|Dzire',
-  'Skoda|Octavia A5', 'Nissan|Sunny',
+  'Mitsubishi|Lancer (classic)', 'Mitsubishi|Lancer Shark · 1.6', 'Mitsubishi|Attrage',
+  'Suzuki|Swift', 'Suzuki|Dzire', 'Suzuki|Ciaz', 'Suzuki|Ertiga',
+  'Chery|Arrizo 5', 'Peugeot|301', 'Nissan|Sunny',
 ];
 
 export function asksGearbox(brand?: string, model?: string): boolean {

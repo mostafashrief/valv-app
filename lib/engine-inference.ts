@@ -16,12 +16,16 @@ import type { TransmissionType, TimingSystemType } from '../types/car';
 export async function inferEngineConfig(
   brand: string,
   model: string,
+  year?: number,
 ): Promise<{ transmission: TransmissionType; timingSystem?: TimingSystemType }> {
-  const { data } = await supabase
+  const { data: rows } = await supabase
     .from('maintenance_schedules')
-    .select('name')
+    .select('name, year_from, year_to')
     .eq('brand', brand)
     .eq('model', model);
+  // Generations share a model name (Elantra HD/MD/AD/CN7): only this car's years count.
+  const data = (rows ?? []).filter((r: any) =>
+    year == null || ((r.year_from == null || r.year_from <= year) && (r.year_to == null || r.year_to >= year)));
 
   if (!data || data.length === 0) return { transmission: 'automatic' };
   const names = data.map((r: any) => String(r.name).toLowerCase());

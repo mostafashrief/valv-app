@@ -11,6 +11,7 @@ import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { Icon } from '../../components/Icon';
+import { CAR_BRANDS_SEED } from '../../data/cars-seed';
 
 // Master list of world car brands — filtered at runtime against what's already in the app
 const ALL_WORLD_BRANDS = [
@@ -49,15 +50,11 @@ export default function SuggestStep() {
   const [done, setDone] = useState(false);
 
   // Fetch brands already in the app from the DB — dynamic: updates when we add new ones
+  // Brands already in the app come from the car list (the schedules table is >1,000 rows,
+  // more than one API page, so reading brands from it silently dropped some).
   useEffect(() => {
-    supabase
-      .from('maintenance_schedules')
-      .select('brand')
-      .then(({ data }) => {
-        const unique = [...new Set((data ?? []).map((r: any) => r.brand as string))];
-        setAppBrands(unique);
-        setLoadingBrands(false);
-      });
+    setAppBrands(CAR_BRANDS_SEED.map((b) => b.brand));
+    setLoadingBrands(false);
   }, []);
 
   // Filter world brands: remove ones already in the app, apply search query

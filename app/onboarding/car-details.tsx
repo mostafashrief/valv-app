@@ -60,7 +60,7 @@ export default function CarDetailsStep() {
     setLoading(true);
     setDraft({ brand, model, year: year!, mileageKm: mileage });
 
-    const inferred = await inferEngineConfig(brand, model);
+    const inferred = await inferEngineConfig(brand, model, year ?? undefined);
     setDraft({ brand, model, year: year!, mileageKm: mileage, ...inferred });
     setLoading(false);
     router.push(asksGearbox(brand, model) ? '/onboarding/gearbox' : '/onboarding/oil');

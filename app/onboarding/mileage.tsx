@@ -26,7 +26,7 @@ export default function MileageStep() {
     setDraft({ mileageKm: mileage });
 
     const inferred = draft.brand && draft.model
-      ? await inferEngineConfig(draft.brand, draft.model)
+      ? await inferEngineConfig(draft.brand, draft.model, draft.year)
       : { transmission: 'automatic' as const };
     setDraft({ mileageKm: mileage, ...inferred });
     setLoading(false);
