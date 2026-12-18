@@ -112,6 +112,7 @@
     "mileageInvalid": "Enter a valid number.",
     "sourceEstimated": "Estimate",
     "sourceOfficial": "{{brand}} official",
+    "sourceManual": "Based on {{brand}} manual",
     "actionReplace": "REPLACE",
     "actionInspect": "CHECK",
     "scanCta": "Scan kilometers",

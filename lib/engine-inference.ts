@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import type { TransmissionType, TimingSystemType } from '../types/car';
 
 /**
- * Work out gearbox + timing from the official schedule, so onboarding never asks
+ * Work out gearbox + timing from the car's schedule (any level: official, manual-based, estimated), so onboarding never asks
  * (founder decision 16 Dec: most users don't know, and the question confused them).
  *
  * - Gearbox: the type the schedule lists. If it lists several (Nissan lists CVT fluid
@@ -21,8 +21,7 @@ export async function inferEngineConfig(
     .from('maintenance_schedules')
     .select('name')
     .eq('brand', brand)
-    .eq('model', model)
-    .eq('data_source', 'official_dealer');
+    .eq('model', model);
 
   if (!data || data.length === 0) return { transmission: 'automatic' };
   const names = data.map((r: any) => String(r.name).toLowerCase());

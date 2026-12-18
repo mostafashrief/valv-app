@@ -38,6 +38,7 @@ interface ItemRow {
 
 function sourceBadge(source: string, t: (k: string, o?: any) => string): { label: string; color: string } | null {
   if (source === 'estimated') return { label: t('home.sourceEstimated'), color: colors.textMuted };
+  if (source.startsWith('manual:')) return { label: t('home.sourceManual', { brand: source.slice(7) }), color: colors.healthy };
   if (source && source !== 'verified') return { label: t('home.sourceOfficial', { brand: source }), color: colors.healthy };
   return null;
 }

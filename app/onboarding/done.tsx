@@ -20,6 +20,14 @@ const CVT_NAMES   = ['cvt fluid', 'cvt oil'];
 const AT_NAMES    = ['transmission fluid (at)'];
 const MANUAL_NAMES = ['gearbox oil', 'manual transmission oil'];
 
+// Item badge: official rows show "<Brand> official", manual-based rows
+// "Based on <Brand> manual", estimates "Estimate" (see sourceBadge on Home).
+function scheduleSourceTag(dataSource: string | null | undefined, brand: string): string {
+  if (dataSource === 'manufacturer_manual') return `manual:${brand}`;
+  if (dataSource === 'estimated') return 'estimated';
+  return brand;
+}
+
 function filterItem(name: string, transmission: string, timingSystem: string): boolean {
   const n = name.toLowerCase();
   // Unknown timing keeps the belt item (a needless reminder beats a snapped belt).
@@ -97,7 +105,7 @@ export default function DoneStep() {
       interval_days: s.interval_days ?? null,
       last_done_at_km: s.interval_km ? lastCheckpoint(s.interval_km) : null,
       last_done_at: s.interval_days ? now : null,
-      source: draft.brand as string,
+      source: scheduleSourceTag(s.data_source, draft.brand as string),
     }));
 
     setLoading(false);

@@ -10,9 +10,13 @@ export interface ModelYearRange {
   yearTo: number | null; // null = current year
 }
 
-// Only brands & models with a certified official dealer maintenance schedule.
-// Do NOT add a model here unless its schedule exists in maintenance_schedules
-// with data_source = 'official_dealer'.
+// Only brands & models with a SOURCED maintenance schedule in maintenance_schedules.
+// data_source levels (founder decision 16 Dec, shown to the user on every item):
+//   'official_dealer'      Egyptian/Middle-East official document  -> "<Brand> official"
+//   'manufacturer_manual'  owner's manual, same engine, other market -> "Based on <Brand> manual"
+//   'estimated'            sourced estimate (sibling engine / service data) -> "Estimate"
+// Never add a model here without its schedule rows (with sources in notes / source_url).
+// Research + sources: 02_Product/Schedules-Research/ in the Carvalv workspace.
 export const CAR_BRANDS_SEED: CarBrandSeed[] = [
   {
     brand: 'Toyota',

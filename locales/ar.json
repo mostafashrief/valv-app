@@ -112,6 +112,7 @@
     "mileageInvalid": "اكتب رقم صحيح.",
     "sourceEstimated": "تقديري",
     "sourceOfficial": "رسمي من {{brand}}",
+    "sourceManual": "حسب كتيّب {{brand}}",
     "actionReplace": "تغيير",
     "actionInspect": "فحص",
     "scanCta": "صوّر العداد",
