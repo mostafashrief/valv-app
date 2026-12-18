@@ -1,4 +1,5 @@
 import React from 'react';
+import { fallbackTrial, trialLabel } from '../lib/trial';
 import { track } from '../lib/analytics';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +20,7 @@ export default function Welcome() {
       <View style={styles.footer}>
         <View style={styles.trustRow}>
           <Text style={styles.trustDot}>●</Text>
-          <Text style={styles.trustText}>{t('onboarding.welcomeTrust')}</Text>
+          <Text style={styles.trustText}>{t('onboarding.welcomeTrust', { length: trialLabel(fallbackTrial()) })}</Text>
         </View>
         <Button label={t('onboarding.welcomeCta')} onPress={() => { track('setup_started'); router.push('/onboarding/car-details'); }} style={styles.btn} />
         <Pressable onPress={() => router.push('/auth')} hitSlop={8}>

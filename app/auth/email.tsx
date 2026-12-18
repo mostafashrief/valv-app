@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { fallbackTrial, trialLabel } from '../../lib/trial';
 import {
   View, Text, TextInput, Pressable, StyleSheet,
   KeyboardAvoidingView, Platform, TouchableOpacity,
@@ -55,7 +56,7 @@ export default function EmailAuth() {
             {mode === 'signup' ? t('auth.signUpTitle') : t('auth.signInTitle')}
           </Text>
           <Text style={styles.sub}>
-            {mode === 'signup' ? t('auth.signUpSub') : t('auth.signInSub')}
+            {mode === 'signup' ? t('auth.signUpSub', { length: trialLabel(fallbackTrial()) }) : t('auth.signInSub')}
           </Text>
 
           <View style={styles.fieldGroup}>

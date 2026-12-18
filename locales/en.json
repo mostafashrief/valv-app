@@ -21,7 +21,7 @@
     "withEmail": "Or use your email",
     "withPhone": "Continue with phone number",
     "signUpTitle": "Create your account.",
-    "signUpSub": "Free for 6 months — cancel anytime.",
+    "signUpSub": "Free for {{length}}. Cancel anytime.",
     "signInTitle": "Welcome back.",
     "signInSub": "Good to see you again.",
     "emailPlaceholder": "your@email.com",
@@ -48,7 +48,7 @@
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
     "welcomeSubheadline": "Your car's exact service schedule, a reminder before every service, and your full history in one place.",
-    "welcomeTrust": "Free for 6 months · Cancel anytime",
+    "welcomeTrust": "Free for {{length}} · Cancel anytime",
     "welcomeCta": "Start with your car",
     "welcomeSkip": "Skip for now",
     "brandStep": "Who made your car?",
@@ -365,7 +365,7 @@
       "subtitle": "One last thing before we show you your car's schedule.",
       "saving": "Building your schedule…",
       "cta": "See my schedule",
-      "hint": "Free for 6 months — cancel anytime"
+      "hint": "Free for {{length}}. Cancel anytime."
     },
     "booklet": {
       "title": "Upload your service booklet",
@@ -377,12 +377,12 @@
     }
   },
   "paywall": {
-    "badge": "6 MONTHS FREE",
+    "badge": "{{length}} free",
     "title": "Know your car.\nBefore it surprises you.",
-    "subtitle": "Start free. Full access for 6 months.\nCancel anytime — no questions asked.",
+    "subtitle": "Start free. Full access for {{length}}.\nCancel anytime, no questions asked.",
     "yearly": "Yearly",
     "yearlyBreakdown": "Only {{price}} a month",
-    "cta": "Start my 6 free months",
+    "cta": "Try free for {{length}}",
     "noChargeToday": "No charge today. {{price}} after trial ends.",
     "cancelAnytime": "Cancel anytime",
     "secure": "Secure",
@@ -399,7 +399,10 @@
     "perYear": "{{price}} / year",
     "terms": "Terms of Use",
     "privacy": "Privacy Policy",
-    "account": "Account"
+    "account": "Account",
+    "subtitleNoTrial": "Full access to your car's schedule, reminders and history.\nCancel anytime.",
+    "ctaNoTrial": "Subscribe",
+    "renewsYearly": "{{price}} a year. Renews yearly until you cancel."
   },
   "errors": {
     "noInternet": "No internet connection",
@@ -612,5 +615,15 @@
     "kmLabel": "Odometer at the service (km)",
     "costLabel": "Total cost (EGP, optional)",
     "costPlaceholder": "e.g. 1,850"
+  },
+  "trial": {
+    "day_one": "1 day",
+    "day_other": "{{count}} days",
+    "week_one": "1 week",
+    "week_other": "{{count}} weeks",
+    "month_one": "1 month",
+    "month_other": "{{count}} months",
+    "year_one": "1 year",
+    "year_other": "{{count}} years"
   }
 }

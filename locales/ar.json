@@ -21,7 +21,7 @@
     "withEmail": "أو كمّل بالإيميل",
     "withPhone": "استمر برقم الموبايل",
     "signUpTitle": "اعمل حسابك.",
-    "signUpSub": "مجاني 6 شهور — تلغي في أي وقت.",
+    "signUpSub": "{{length}} مجاناً، وتلغي في أي وقت.",
     "signInTitle": "أهلاً بيك تاني.",
     "signInSub": "وحشتنا.",
     "emailPlaceholder": "بريدك الإلكتروني",
@@ -48,7 +48,7 @@
   "onboarding": {
     "welcomeHeadline": "عربيتك مش هتفاجئك تاني.",
     "welcomeSubheadline": "جدول صيانة عربيتك بالظبط، تذكير قبل كل صيانة، وسجل كامل في مكان واحد.",
-    "welcomeTrust": "مجاني 6 شهور · تلغي في أي وقت",
+    "welcomeTrust": "{{length}} مجاناً · تلغي في أي وقت",
     "welcomeCta": "ابدأ بعربيتك",
     "welcomeSkip": "تخطي",
     "brandStep": "مين صنع عربيتك؟",
@@ -365,7 +365,7 @@
       "subtitle": "حاجة واحدة بس قبل ما نوريك جدول عربيتك.",
       "saving": "بنجهز جدولك…",
       "cta": "اشوف جدولي",
-      "hint": "مجاني 6 شهور — تلغي في أي وقت"
+      "hint": "{{length}} مجاناً، وتلغي في أي وقت."
     },
     "booklet": {
       "title": "رفّع كتيّب الصيانة",
@@ -377,12 +377,12 @@
     }
   },
   "paywall": {
-    "badge": "6 شهور مجاناً",
+    "badge": "{{length}} مجاناً",
     "title": "اعرف عربيتك.\nقبل ما تفاجئك.",
-    "subtitle": "ابدأ مجاناً. وصول كامل لمدة 6 شهور.\nتلغي في أي وقت — من غير أسئلة.",
+    "subtitle": "ابدأ مجاناً. كل المميزات لمدة {{length}}.\nتلغي في أي وقت، من غير أسئلة.",
     "yearly": "سنوي",
     "yearlyBreakdown": "يعني {{price}} في الشهر بس",
-    "cta": "ابدأ 6 شهور مجاناً",
+    "cta": "ابدأ {{length}} مجاناً",
     "noChargeToday": "مفيش دفع دلوقتي. {{price}} بعد انتهاء التجربة.",
     "cancelAnytime": "تلغي في أي وقت",
     "secure": "آمن",
@@ -399,7 +399,10 @@
     "perYear": "{{price}} / سنة",
     "terms": "شروط الاستخدام",
     "privacy": "سياسة الخصوصية",
-    "account": "حسابي"
+    "account": "حسابي",
+    "subtitleNoTrial": "جدول عربيتك والتذكيرات والسجل كله.\nتلغي في أي وقت.",
+    "ctaNoTrial": "اشترك",
+    "renewsYearly": "{{price}} في السنة. بيتجدد كل سنة لحد ما تلغي."
   },
   "errors": {
     "noInternet": "لا يوجد اتصال إنترنت",
@@ -628,5 +631,31 @@
     "kmLabel": "العداد وقت الصيانة (كم)",
     "costLabel": "التكلفة الكلية (جنيه، اختياري)",
     "costPlaceholder": "مثلاً 1,850"
+  },
+  "trial": {
+    "day_zero": "{{count}} يوم",
+    "day_one": "يوم",
+    "day_two": "يومين",
+    "day_few": "{{count}} أيام",
+    "day_many": "{{count}} يوم",
+    "day_other": "{{count}} يوم",
+    "week_zero": "{{count}} أسبوع",
+    "week_one": "أسبوع",
+    "week_two": "أسبوعين",
+    "week_few": "{{count}} أسابيع",
+    "week_many": "{{count}} أسبوع",
+    "week_other": "{{count}} أسبوع",
+    "month_zero": "{{count}} شهر",
+    "month_one": "شهر",
+    "month_two": "شهرين",
+    "month_few": "{{count}} شهور",
+    "month_many": "{{count}} شهر",
+    "month_other": "{{count}} شهر",
+    "year_zero": "{{count}} سنة",
+    "year_one": "سنة",
+    "year_two": "سنتين",
+    "year_few": "{{count}} سنين",
+    "year_many": "{{count}} سنة",
+    "year_other": "{{count}} سنة"
   }
 }

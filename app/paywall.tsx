@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Purchases from 'react-native-purchases';
 import { useRevenueCat } from '../lib/revenue-cat';
+import { useStoreTrial, trialLabel } from '../lib/trial';
 import { colors, radii, spacing, typography } from '../constants/theme';
 import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
@@ -24,10 +25,14 @@ export default function Paywall() {
   // Everything price-related comes from the App Store product, so it is always
   // in the shopper's own currency. Hardcoded EGP text sat next to Apple's USD
   // price in TestFlight ("$4.99 / year · Only 20.83 EGP/month").
-  // One plan only (founder decision 16 Dec): annual with a 3-month free trial.
+  // One plan only (founder decision 16 Dec): annual; trial length read from the App Store.
   const yearlyProduct = offering?.annual?.product;
   const yearlyPrice  = yearlyProduct?.priceString  ?? '249.99 EGP';
   const yearlyPerMonth = yearlyProduct?.pricePerMonthString ?? '20.83 EGP';
+  // Trial length comes from App Store Connect (6 months at launch, 1 month after L+90);
+  // no trial is promised to an Apple ID that already used one.
+  const { trial } = useStoreTrial(yearlyProduct);
+  const length = trial ? trialLabel(trial) : '';
 
   const handleSubscribe = async () => {
     setLoading(true);
@@ -94,11 +99,13 @@ export default function Paywall() {
 
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.badgeRow}>
-            <Text style={styles.badge}>{t('paywall.badge')}</Text>
-          </View>
+          {trial && (
+            <View style={styles.badgeRow}>
+              <Text style={styles.badge}>{t('paywall.badge', { length })}</Text>
+            </View>
+          )}
           <Text style={styles.title}>{t('paywall.title')}</Text>
-          <Text style={styles.subtitle}>{t('paywall.subtitle')}</Text>
+          <Text style={styles.subtitle}>{trial ? t('paywall.subtitle', { length }) : t('paywall.subtitleNoTrial')}</Text>
         </View>
 
         {/* Benefits */}
@@ -129,12 +136,12 @@ export default function Paywall() {
         <Pressable style={[styles.cta, loading && styles.ctaLoading]} onPress={handleSubscribe} disabled={loading}>
           {loading
             ? <ActivityIndicator color={colors.engineBlack} />
-            : <Text style={styles.ctaText}>{t('paywall.cta')}</Text>
+            : <Text style={styles.ctaText}>{trial ? t('paywall.cta', { length }) : t('paywall.ctaNoTrial')}</Text>
           }
         </Pressable>
 
         <Text style={styles.ctaHint}>
-          {t('paywall.noChargeToday', { price: yearlyPrice })}
+          {trial ? t('paywall.noChargeToday', { price: yearlyPrice }) : t('paywall.renewsYearly', { price: yearlyPrice })}
         </Text>
 
         {/* Trust signals */}
