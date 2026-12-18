@@ -19,7 +19,7 @@ export default function GearboxStep() {
   };
 
   return (
-    <OnboardingShell step={4} totalSteps={4} title={t('onboarding.gearboxTitle')} subtitle={t('onboarding.gearboxHint')}>
+    <OnboardingShell step={2} totalSteps={2} title={t('onboarding.gearboxTitle')} subtitle={t('onboarding.gearboxHint')}>
       <View>
         <Pressable style={styles.row} onPress={() => choose(false)}>
           <Text style={styles.rowText}>{t('onboarding.gearboxAuto')}</Text>

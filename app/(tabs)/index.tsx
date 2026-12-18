@@ -327,7 +327,7 @@ export default function Home() {
             {activeCar ? `${activeCar.brand} ${activeCar.model} · ${activeCar.year}` : '…'}
           </Text>
           <Text style={styles.mileage}>
-            {activeCar ? activeCar.current_mileage_km.toLocaleString() : '—'} km
+            {activeCar ? activeCar.current_mileage_km.toLocaleString() : '—'} {t('common.km')}
           </Text>
           {streak > 0 && (
             <View style={styles.streakRow}><CarIcon name="fire" size={14} color={colors.orange} /><Text style={styles.streak}>{t('home.streak', { count: streak })}</Text></View>

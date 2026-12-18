@@ -11,7 +11,8 @@
     "delete": "Delete",
     "or": "or",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "km": "km"
   },
   "auth": {
     "choiceTitle": "Save your schedule.",
@@ -46,7 +47,7 @@
   },
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
-    "welcomeSubheadline": "Exact service schedules, smart reminders, and full history — built for your car.",
+    "welcomeSubheadline": "Your car's exact service schedule, a reminder before every service, and your full history in one place.",
     "welcomeTrust": "Free for 6 months · Cancel anytime",
     "welcomeCta": "Start with your car",
     "welcomeSkip": "Skip for now",
@@ -558,7 +559,9 @@
     "servicesLogged_other": "{{count}} services logged",
     "periodYear": "This year",
     "periodLastYear": "Last year",
-    "periodAll": "All time"
+    "periodAll": "All time",
+    "kmNotLogged": "km not logged",
+    "groupedUnder": "Part of the {{km}} km service"
   },
   "booklet": {
     "photoPermission": "Allow photo access to upload your service booklet."

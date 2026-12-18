@@ -26,7 +26,7 @@ export default function OilStep() {
   );
 
   return (
-    <OnboardingShell step={4} totalSteps={4} title={t('onboarding.oilTitle')} subtitle={t('onboarding.oilHint')}>
+    <OnboardingShell step={2} totalSteps={2} title={t('onboarding.oilTitle')} subtitle={t('onboarding.oilHint')}>
       <View>
         <Option title={t('onboarding.oil10k')} sub={t('onboarding.oil10kSub')} onPress={() => choose('10k')} />
         <Option title={t('onboarding.oil5k')} sub={t('onboarding.oil5kSub')} onPress={() => choose('5k')} />

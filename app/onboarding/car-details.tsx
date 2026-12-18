@@ -84,7 +84,7 @@ export default function CarDetailsStep() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.step}>2 / 5</Text>
+        <Text style={styles.step}>1 / 2</Text>
         <Text style={styles.title}>{t('setup.yourCar')}</Text>
         <Text style={styles.sub}>{t('setup.whatYouDrive')}</Text>
 

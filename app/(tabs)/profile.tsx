@@ -134,7 +134,7 @@ export default function Profile() {
             if (activeCar?.id === car.id && remaining[0]) setActiveCar(remaining[0]);
             await reloadCars();
             // No car left: the tabs have nothing to show, so start the add-car flow.
-            if (remaining.length === 0) router.replace('/onboarding/brand');
+            if (remaining.length === 0) router.replace('/onboarding/car-details');
           },
         },
       ]
@@ -182,7 +182,7 @@ export default function Profile() {
             >
               <View style={styles.carInfo}>
                 <Text style={styles.carName}>{car.brand} {car.model}</Text>
-                <Text style={styles.carMeta}>{car.year} · {car.current_mileage_km.toLocaleString()} km</Text>
+                <Text style={styles.carMeta}>{car.year} · {car.current_mileage_km.toLocaleString()} {t('common.km')}</Text>
               </View>
               <View style={styles.carActions}>
                 {isActive && (
@@ -202,7 +202,7 @@ export default function Profile() {
           );
         })}
 
-        <Pressable style={styles.addCarBtn} onPress={() => router.push('/onboarding/brand')}>
+        <Pressable style={styles.addCarBtn} onPress={() => router.push('/onboarding/car-details')}>
           <Text style={styles.addCarText}>{t('profile.addCar')}</Text>
         </Pressable>
 

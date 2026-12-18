@@ -161,6 +161,8 @@ export async function savePendingCar(userId: string): Promise<{ carId: string } 
     .select()
     .single();
   if (carErr || !car) return { error: carErr?.message ?? 'car insert failed' };
+  // The car they just set up is the one they want to see.
+  await AsyncStorage.setItem('active_car_id', car.id);
 
   const now = new Date().toISOString();
   const rows = p.items.map((i) => {

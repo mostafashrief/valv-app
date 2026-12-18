@@ -130,7 +130,7 @@ export function NextServiceCard({ statuses, car, onChanged }: {
       </Text>
       {!overdue && nextKm != null && (
         <>
-          <Text style={styles.km}>{fmt(nextKm)} km</Text>
+          <Text style={styles.km}>{fmt(nextKm)} {t('common.km')}</Text>
           <Text style={[styles.sub, { color: colors.orange }]}>
             {t('next.inKm', { km: fmt(nextKm - currentKm) })}{eta ? ` · ${t('next.around', { when: eta })}` : ''}
           </Text>

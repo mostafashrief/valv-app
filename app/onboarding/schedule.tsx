@@ -93,12 +93,12 @@ export default function ScheduleReveal() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.kicker}>{t('reveal.kicker')}</Text>
         <Text style={styles.title}>{draft.brand} {draft.model}</Text>
-        <Text style={styles.muted}>{draft.year} · {fmt(km)} km · {sourceLine}</Text>
+        <Text style={styles.muted}>{draft.year} · {fmt(km)} {t('common.km')} · {sourceLine}</Text>
 
         {next && (
           <View style={styles.nextCard}>
             <Text style={styles.nextLabel}>{t('reveal.nextService')}</Text>
-            <Text style={styles.nextKm}>{fmt(next.km)} km</Text>
+            <Text style={styles.nextKm}>{fmt(next.km)} {t('common.km')}</Text>
             <Text style={styles.nextIn}>{t('reveal.inKm', { km: fmt(next.km - km) })}</Text>
             {next.items.slice(0, 6).map((i) => (
               <View key={i.name} style={styles.nextRow}>

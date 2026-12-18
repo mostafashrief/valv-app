@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import i18n from '../../lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
@@ -42,7 +43,7 @@ function getMilestone(km: number | null): number {
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString('en-EG', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function filterByPeriod(logs: ServiceLog[], period: Period): ServiceLog[] {
@@ -249,14 +250,14 @@ export default function Records() {
                       <View style={styles.logMeta}>
                         <Text style={styles.logDetail}>
                           {log.done_at_km != null
-                            ? `${log.done_at_km.toLocaleString()} km`
-                            : 'km not logged'}
+                            ? `${log.done_at_km.toLocaleString()} ${t('common.km')}`
+                            : t('records.kmNotLogged')}
                           {' · '}
                           {formatDate(log.done_at)}
                         </Text>
                         {log.done_at_km != null && getMilestone(log.done_at_km) !== log.done_at_km && (
                           <Text style={styles.logMilestoneNote}>
-                            grouped under {group.milestone.toLocaleString()} km milestone
+                            {t('records.groupedUnder', { km: group.milestone.toLocaleString() })}
                           </Text>
                         )}
                       </View>

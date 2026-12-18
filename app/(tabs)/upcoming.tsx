@@ -255,7 +255,7 @@ export default function PitStop() {
             </View>
             {item.dueAtKm != null && (
               <Text style={[styles.cardKm, { color: section.accent }]}>
-                {item.dueAtKm.toLocaleString()} km
+                {item.dueAtKm.toLocaleString()} {t('common.km')}
               </Text>
             )}
           </Pressable>

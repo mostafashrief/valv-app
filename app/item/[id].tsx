@@ -329,7 +329,7 @@ export default function ItemDetail() {
                 <View>
                   <Text style={styles.logDate}>{log.done_at.split('T')[0]}</Text>
                   {log.done_at_km != null && (
-                    <Text style={styles.logKm}>{log.done_at_km.toLocaleString()} km</Text>
+                    <Text style={styles.logKm}>{log.done_at_km.toLocaleString()} {t('common.km')}</Text>
                   )}
                 </View>
                 <View style={styles.logRight}>
