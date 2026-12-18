@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BackButton } from '../../components/BackButton';
 import { fallbackTrial, trialLabel } from '../../lib/trial';
 import {
   View, Text, TextInput, Pressable, StyleSheet,
@@ -47,6 +48,7 @@ export default function EmailAuth() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <BackButton />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.kav}

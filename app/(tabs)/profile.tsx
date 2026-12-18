@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { resetTo } from '../../lib/nav';
 import {
   View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Linking, Platform,
 } from 'react-native';
@@ -87,7 +88,7 @@ export default function Profile() {
               );
               if (!res.ok) throw new Error('Failed to delete account');
               await signOut();
-              router.replace('/');
+              resetTo('/');
             } catch {
               Alert.alert(t('errors.generic'), t('profile.deleteAccountError'));
             } finally {
@@ -109,7 +110,7 @@ export default function Profile() {
             await signOut();
           } finally {
             setSigningOut(false);
-            router.replace('/');
+            resetTo('/');
           }
         },
       },
@@ -134,7 +135,7 @@ export default function Profile() {
             if (activeCar?.id === car.id && remaining[0]) setActiveCar(remaining[0]);
             await reloadCars();
             // No car left: the tabs have nothing to show, so start the add-car flow.
-            if (remaining.length === 0) router.replace('/onboarding/car-details');
+            if (remaining.length === 0) resetTo('/onboarding/car-details');
           },
         },
       ]
@@ -157,7 +158,7 @@ export default function Profile() {
         </View>
 
         {completion < 100 && (
-          <Pressable style={styles.completionBanner} onPress={() => router.push('/quiz/name')}>
+          <Pressable style={styles.completionBanner} onPress={() => router.push('/quiz/name?from=profile')}>
             <View style={styles.completionTop}>
               <Text style={styles.completionTitle}>{t('profile.completionTitle', { percent: completion })}</Text>
               <Text style={styles.completionCta}>{t('profile.completionCta')}</Text>

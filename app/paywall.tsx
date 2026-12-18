@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { resetTo } from '../lib/nav';
 import { track } from '../lib/analytics';
 import {
   View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform, Linking,
@@ -42,7 +43,7 @@ export default function Paywall() {
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
     } else {
-      router.replace('/(tabs)');
+      resetTo('/(tabs)');
     }
   };
 
@@ -54,7 +55,7 @@ export default function Paywall() {
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
     } else if (status === 'active' || status === 'trial') {
-      router.replace('/(tabs)');
+      resetTo('/(tabs)');
     } else {
       Alert.alert(t('paywall.restore'));
     }
@@ -77,7 +78,7 @@ export default function Paywall() {
   return (
     <SafeAreaView style={styles.container}>
       {isProActive && (
-        <Pressable style={styles.closeBtn} onPress={() => router.replace('/(tabs)')}>
+        <Pressable style={styles.closeBtn} onPress={() => resetTo('/(tabs)')}>
           <Icon name="x" size={20} color={colors.text} />
         </Pressable>
       )}

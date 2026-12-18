@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BackButton } from '../../components/BackButton';
 import { View, Text, StyleSheet, Platform, Pressable, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -42,6 +43,7 @@ export default function AuthChoice() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {router.canGoBack() && <BackButton />}
       <View style={styles.content}>
         <Text style={styles.wordmark}>carvalv</Text>
         <Text style={styles.title}>{t('auth.choiceTitle')}</Text>

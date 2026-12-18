@@ -1,4 +1,5 @@
 import { toLatinDigits } from '../../lib/numbers';
+import { resetTo } from '../../lib/nav';
 import { track } from '../../lib/analytics';
 import { isValidEgyptMobile, toE164 } from '../../lib/phone';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +9,7 @@ import {
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type Gender, type AcquisitionSource } from '../../lib/quiz-context';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
@@ -160,6 +161,7 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
 }
 
 export default function QuizName() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const { t } = useTranslation();
   const { session } = useAuth();
   const [saving, setSaving] = useState(false);
@@ -187,7 +189,7 @@ export default function QuizName() {
   // Last setup step (value-first order: car -> schedule -> sign in -> you -> trial).
   const handleNext = async () => {
     if (!isValid || saving) return;
-    if (!session?.user) { router.replace('/'); return; }
+    if (!session?.user) { resetTo('/'); return; }
     setSaving(true);
     setSaveError(null);
     const { error: err } = await supabase.from('profiles').upsert({
@@ -205,12 +207,14 @@ export default function QuizName() {
     setSaving(false);
     if (err) { setSaveError(err.message); return; }
     track('profile_completed');
-    router.replace('/paywall');
+    // Opened from Profile (finish your profile): just go back there.
+    if (from === 'profile') { router.back(); return; }
+    resetTo('/paywall');
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <BackButton />
+      {from === 'profile' && <BackButton />}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.kav}

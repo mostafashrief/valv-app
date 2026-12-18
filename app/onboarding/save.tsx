@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { resetTo } from '../../lib/nav';
 import { track } from '../../lib/analytics';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,7 +21,7 @@ export default function SaveStep() {
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
-    if (!session?.user) { router.replace('/'); return; }
+    if (!session?.user) { resetTo('/'); return; }
     setError(null);
     const res = await savePendingCar(session.user.id);
     if ('error' in res) { setError(res.error); return; }
@@ -28,7 +29,7 @@ export default function SaveStep() {
     await reloadCars();
     const { data: profile } = await supabase
       .from('profiles').select('first_name, phone').eq('user_id', session.user.id).maybeSingle();
-    router.replace(profile?.first_name && profile?.phone ? '/(tabs)' : '/quiz/name');
+    resetTo(profile?.first_name && profile?.phone ? '/(tabs)' : '/quiz/name');
   };
 
   useEffect(() => { run(); }, []);

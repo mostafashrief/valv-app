@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { resetTo } from './nav';
 import { supabase } from './supabase';
 import { getPendingCar } from './schedule';
 
@@ -9,6 +10,6 @@ async function userHasCar(userId: string): Promise<boolean> {
 
 /** Where a user goes right after signing in (value-first setup, Launch-Plan-v2 part B). */
 export async function routeAfterSignIn(userId: string) {
-  if (await getPendingCar()) { router.replace('/onboarding/save'); return; }
-  router.replace((await userHasCar(userId)) ? '/(tabs)' : '/onboarding/car-details');
+  if (await getPendingCar()) { resetTo('/onboarding/save'); return; }
+  resetTo((await userHasCar(userId)) ? '/(tabs)' : '/onboarding/car-details');
 }

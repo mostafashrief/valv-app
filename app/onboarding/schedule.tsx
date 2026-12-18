@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { BackButton } from '../../components/BackButton';
+import { resetTo } from '../../lib/nav';
 import { track } from '../../lib/analytics';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -82,7 +84,7 @@ export default function ScheduleReveal() {
     if ('error' in res) { setSaveError(res.error); return; }
     track('car_saved', { brand: draft.brand ?? null, model: draft.model ?? null, overdue: notDone.length, additional_car: true });
     await reloadCars();
-    router.replace('/(tabs)');
+    resetTo('/(tabs)');
   };
 
   if (loadError) {
@@ -106,6 +108,7 @@ export default function ScheduleReveal() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <BackButton />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={styles.kicker}>{t('reveal.kicker')}</Text>
         <Text style={styles.title}>{draft.brand} {draft.model}</Text>

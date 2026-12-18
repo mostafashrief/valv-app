@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { BackButton } from '../../components/BackButton';
 import { kmBucket, track } from '../../lib/analytics';
 import React, { useState } from 'react';
 import {
@@ -81,6 +82,7 @@ export default function CarDetailsStep() {
 
   return (
     <View style={styles.container}>
+      {router.canGoBack() && <BackButton />}
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
