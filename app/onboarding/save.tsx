@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { track } from '../../lib/analytics';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -23,6 +24,7 @@ export default function SaveStep() {
     setError(null);
     const res = await savePendingCar(session.user.id);
     if ('error' in res) { setError(res.error); return; }
+    track('car_saved', { additional_car: false });
     await reloadCars();
     const { data: profile } = await supabase
       .from('profiles').select('first_name, phone').eq('user_id', session.user.id).maybeSingle();

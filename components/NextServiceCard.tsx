@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { track } from '../lib/analytics';
 import {
   View, Text, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
@@ -116,6 +117,7 @@ export function NextServiceCard({ statuses, car, onChanged }: {
     }
     setSaving(false);
     if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
+    track('service_logged', { via: 'next_card', items: items.length, has_cost: total != null });
     setLogOpen(false);
     onChanged();
   };

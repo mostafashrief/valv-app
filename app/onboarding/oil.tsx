@@ -1,4 +1,5 @@
 import React from 'react';
+import { track } from '../../lib/analytics';
 import { Pressable, Text, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ export default function OilStep() {
   const choose = (grade: OilGrade | 'unsure') => {
     const g = grade === 'unsure' ? gradeForUnsure(draft.mileageKm ?? 0) : grade;
     setDraft({ oilRemindKm: OIL_DEFAULT_REMIND_KM[g] });
+    track('oil_selected', { grade });
     router.push('/onboarding/schedule');
   };
 

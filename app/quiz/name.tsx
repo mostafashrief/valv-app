@@ -1,4 +1,5 @@
 import { toLatinDigits } from '../../lib/numbers';
+import { track } from '../../lib/analytics';
 import { isValidEgyptMobile, toE164 } from '../../lib/phone';
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
@@ -203,6 +204,7 @@ export default function QuizName() {
     }, { onConflict: 'user_id' });
     setSaving(false);
     if (err) { setSaveError(err.message); return; }
+    track('profile_completed');
     router.replace('/paywall');
   };
 

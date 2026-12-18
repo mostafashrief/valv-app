@@ -1,4 +1,5 @@
 import React from 'react';
+import { track } from '../lib/analytics';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -20,7 +21,7 @@ export default function Welcome() {
           <Text style={styles.trustDot}>●</Text>
           <Text style={styles.trustText}>{t('onboarding.welcomeTrust')}</Text>
         </View>
-        <Button label={t('onboarding.welcomeCta')} onPress={() => router.push('/onboarding/car-details')} style={styles.btn} />
+        <Button label={t('onboarding.welcomeCta')} onPress={() => { track('setup_started'); router.push('/onboarding/car-details'); }} style={styles.btn} />
         <Pressable onPress={() => router.push('/auth')} hitSlop={8}>
           <Text style={styles.signIn}>{t('onboarding.haveAccount')}</Text>
         </Pressable>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { track } from '../../lib/analytics';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -45,6 +46,19 @@ export default function ScheduleReveal() {
     return t('home.sourceOfficial', { brand: draft.brand });
   }, [items, draft.brand, t]);
 
+  // Once per screen visit, when the schedule has loaded.
+  const viewed = React.useRef(false);
+  useEffect(() => {
+    if (!items || viewed.current) return;
+    viewed.current = true;
+    const tags = items.map((i) => i.source);
+    track('schedule_viewed', {
+      brand: draft.brand ?? null, model: draft.model ?? null, items: items.length,
+      level: tags.some((s) => s.startsWith('manual:')) ? 'manual' : tags.filter((s) => s !== 'oil').every((s) => s === 'estimated') ? 'estimated' : 'official',
+      next_in_km: next ? next.km - km : null,
+    });
+  }, [items]);
+
   const toggle = (name: string) =>
     setNotDone((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
 
@@ -57,6 +71,7 @@ export default function ScheduleReveal() {
       transmission: draft.transmission, timingSystem: draft.timingSystem,
       items, notDone,
     });
+    track('schedule_save_tapped', { signed_in: !!session?.user, unticked: notDone.length });
     if (!session?.user) {
       setSaving(false);
       router.push('/auth'); // AuthGate sends them to /onboarding/save after sign-in
@@ -65,6 +80,7 @@ export default function ScheduleReveal() {
     const res = await savePendingCar(session.user.id);
     setSaving(false);
     if ('error' in res) { setSaveError(res.error); return; }
+    track('car_saved', { brand: draft.brand ?? null, model: draft.model ?? null, overdue: notDone.length, additional_car: true });
     await reloadCars();
     router.replace('/(tabs)');
   };

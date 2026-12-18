@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { track } from '../lib/analytics';
 import {
   View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform, Linking,
 } from 'react-native';
@@ -32,6 +33,7 @@ export default function Paywall() {
     setLoading(true);
     const result = await purchaseYearly();
     setLoading(false);
+    track(result.error ? 'purchase_failed' : 'trial_started', result.error ? { error: String(result.error).slice(0, 120) } : { product: 'yearly' });
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
     } else {
@@ -41,6 +43,7 @@ export default function Paywall() {
 
   const handleRestore = async () => {
     setLoading(true);
+    track('restore_tapped');
     const result = await restorePurchases();
     setLoading(false);
     if (result.error) {

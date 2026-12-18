@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { track } from '../../lib/analytics';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, Pressable,
@@ -79,6 +80,7 @@ export default function SuggestStep() {
       Alert.alert(t('errors.generic'), t('setup.suggestFailed'));
       return;
     }
+    track('car_suggested', { car: selected, signed_in: !!session?.user });
     setDone(true);
   };
 

@@ -35,6 +35,7 @@ import { RevenueCatProvider, useRevenueCat } from '../lib/revenue-cat';
 import { colors } from '../constants/theme';
 import { router, useSegments } from 'expo-router';
 import { routeAfterSignIn } from '../lib/post-auth';
+import { identifyUser, screen } from '../lib/analytics';
 
 
 // Routes every session change to the right screen.
@@ -42,6 +43,11 @@ import { routeAfterSignIn } from '../lib/post-auth';
 function AuthGate() {
   const { session, initializing } = useAuth();
   const segments = useSegments();
+
+  // Analytics: who (user id only) and which screen.
+  useEffect(() => { if (!initializing) identifyUser(session?.user?.id ?? null); }, [session?.user?.id, initializing]);
+  const screenPath = '/' + segments.filter((x) => !x.startsWith('(')).join('/');
+  useEffect(() => { screen(screenPath); }, [screenPath]);
   const didRoute = useRef(false);
 
   useEffect(() => {

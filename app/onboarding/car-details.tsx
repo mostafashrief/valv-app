@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { kmBucket, track } from '../../lib/analytics';
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, ScrollView, Pressable,
@@ -63,6 +64,7 @@ export default function CarDetailsStep() {
     const inferred = await inferEngineConfig(brand, model, year ?? undefined);
     setDraft({ brand, model, year: year!, mileageKm: mileage, ...inferred });
     setLoading(false);
+    track('car_selected', { brand, model, year: year!, km_bucket: kmBucket(mileage) });
     router.push(asksGearbox(brand, model) ? '/onboarding/gearbox' : '/onboarding/oil');
   };
 

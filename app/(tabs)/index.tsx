@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable,
   ActivityIndicator, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, Image,
@@ -259,6 +260,7 @@ export default function Home() {
     ]);
     setSaving(false);
     if (updateRes.error) { Alert.alert(t('errors.generic'), updateRes.error.message); return; }
+    track('km_logged', { scanned: !!scannedPreview });
     setLogVisible(false);
     reloadCars();
     loadStreak(activeCar.id);

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
   Modal, TextInput, KeyboardAvoidingView, Platform, Alert, ScrollView, Image,
@@ -225,6 +226,7 @@ export default function ItemDetail() {
 
     setSaving(false);
     if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
+    track('service_logged', { via: 'item', items: 1, has_cost: cost != null, has_receipt: !!receiptUrl, edit: !!editingLogId });
     setLogVisible(false);
     loadData();
     reloadCars();
@@ -237,6 +239,7 @@ export default function ItemDetail() {
     const { data: carItems } = await supabase.from('maintenance_items').select('id, name').eq('car_id', activeCar.id);
     const ids = (carItems ?? []).filter((r: any) => isEngineOilItem(r.name)).map((r: any) => r.id);
     if (ids.length === 0) return;
+    track('oil_reminder_changed', { km });
     const { error: err } = await supabase.from('maintenance_items').update({ interval_km: km, source: OIL_SOURCE }).in('id', ids);
     if (err) { Alert.alert(t('errors.generic'), err.message); return; }
     loadData();
