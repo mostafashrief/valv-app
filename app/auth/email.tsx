@@ -9,13 +9,9 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
+import { routeAfterSignIn } from '../../lib/post-auth';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { Icon } from '../../components/Icon';
-
-async function userHasCar(userId: string): Promise<boolean> {
-  const { data } = await supabase.from('cars').select('id').eq('user_id', userId).limit(1);
-  return (data?.length ?? 0) > 0;
-}
 
 export default function EmailAuth() {
   const { t } = useTranslation();
@@ -38,13 +34,13 @@ export default function EmailAuth() {
       const { error: authError } = await signUp(email, password);
       setLoading(false);
       if (authError) { setError(authError); return; }
-      router.replace('/quiz/name');
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user) await routeAfterSignIn(data.session.user.id);
     } else {
       const { error: authError, session } = await signIn(email, password);
       setLoading(false);
       if (authError) { setError(authError); return; }
-      const hasCar = session?.user ? await userHasCar(session.user.id) : false;
-      router.replace(hasCar ? '/(tabs)' : '/onboarding/brand');
+      if (session?.user) await routeAfterSignIn(session.user.id);
     }
   };
 

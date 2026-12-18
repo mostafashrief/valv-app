@@ -1,0 +1,193 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
+import { useAuth } from '../../lib/auth-context';
+import { useCar } from '../../lib/car-context';
+import { useOnboarding } from '../../lib/onboarding-context';
+import { displayItemName } from '../../lib/itemNames';
+import {
+  buildSchedule, itemsAtLastService, lastServiceKm, nextService, savePendingCar, setPendingCar,
+  type ScheduleItem,
+} from '../../lib/schedule';
+import { colors, radii, spacing, typography } from '../../constants/theme';
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+// The "aha" screen: the user sees THEIR schedule before any sign-in or paywall.
+// Shows the next service, asks what was done at the last one (unticked = overdue),
+// then "Save my schedule" -> sign in (if needed) -> saved.
+export default function ScheduleReveal() {
+  const { t } = useTranslation();
+  const { draft } = useOnboarding();
+  const { session } = useAuth();
+  const { reloadCars } = useCar();
+  const [items, setItems] = useState<ScheduleItem[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [notDone, setNotDone] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const km = draft.mileageKm ?? 0;
+
+  useEffect(() => {
+    buildSchedule(draft).then(setItems).catch(() => setLoadError(true));
+  }, [draft.brand, draft.model, draft.year, draft.mileageKm, draft.oilRemindKm, draft.transmission]);
+
+  const lastItems = useMemo(() => (items ? itemsAtLastService(items, km) : []), [items, km]);
+  const next = useMemo(() => (items ? nextService(items, km) : null), [items, km]);
+  const sourceLine = useMemo(() => {
+    const tags = (items ?? []).map((i) => i.source).filter((s) => s !== 'oil');
+    if (tags.some((s) => s.startsWith('manual:'))) return t('home.sourceManual', { brand: draft.brand });
+    if (tags.length && tags.every((s) => s === 'estimated')) return t('reveal.sourceEstimated');
+    return t('home.sourceOfficial', { brand: draft.brand });
+  }, [items, draft.brand, t]);
+
+  const toggle = (name: string) =>
+    setNotDone((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
+
+  const save = async () => {
+    if (!items || !draft.brand || !draft.model || !draft.year) return;
+    setSaving(true);
+    setSaveError(null);
+    await setPendingCar({
+      brand: draft.brand, model: draft.model, year: draft.year, mileageKm: km,
+      transmission: draft.transmission, timingSystem: draft.timingSystem,
+      items, notDone,
+    });
+    if (!session?.user) {
+      setSaving(false);
+      router.push('/auth'); // AuthGate sends them to /onboarding/save after sign-in
+      return;
+    }
+    const res = await savePendingCar(session.user.id);
+    setSaving(false);
+    if ('error' in res) { setSaveError(res.error); return; }
+    await reloadCars();
+    router.replace('/(tabs)');
+  };
+
+  if (loadError) {
+    return (
+      <SafeAreaView style={[styles.container, styles.center]}>
+        <Text style={styles.muted}>{t('errors.generic')}</Text>
+        <Button label={t('common.tryAgain')} variant="secondary" onPress={() => { setLoadError(false); buildSchedule(draft).then(setItems).catch(() => setLoadError(true)); }} />
+      </SafeAreaView>
+    );
+  }
+  if (!items) {
+    return (
+      <SafeAreaView style={[styles.container, styles.center]}>
+        <ActivityIndicator color={colors.orange} size="large" />
+        <Text style={[styles.muted, { marginTop: spacing.md }]}>{t('reveal.loading')}</Text>
+      </SafeAreaView>
+    );
+  }
+
+  const overdue = notDone.length;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text style={styles.kicker}>{t('reveal.kicker')}</Text>
+        <Text style={styles.title}>{draft.brand} {draft.model}</Text>
+        <Text style={styles.muted}>{draft.year} · {fmt(km)} km · {sourceLine}</Text>
+
+        {next && (
+          <View style={styles.nextCard}>
+            <Text style={styles.nextLabel}>{t('reveal.nextService')}</Text>
+            <Text style={styles.nextKm}>{fmt(next.km)} km</Text>
+            <Text style={styles.nextIn}>{t('reveal.inKm', { km: fmt(next.km - km) })}</Text>
+            {next.items.slice(0, 6).map((i) => (
+              <View key={i.name} style={styles.nextRow}>
+                <Icon name="tool" size={14} color={colors.textMuted} />
+                <Text style={styles.nextItem}>{displayItemName(i.name)}</Text>
+              </View>
+            ))}
+            {next.items.length > 6 && <Text style={styles.muted}>{t('reveal.more', { count: next.items.length - 6 })}</Text>}
+          </View>
+        )}
+
+        {lastItems.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('reveal.lastTitle', { km: fmt(lastServiceKm(km)) })}</Text>
+            <Text style={styles.muted}>{t('reveal.lastSub')}</Text>
+            {lastItems.map((i) => {
+              const done = !notDone.includes(i.name);
+              return (
+                <Pressable key={i.name} style={styles.checkRow} onPress={() => toggle(i.name)}>
+                  <View style={[styles.box, done && styles.boxOn]}>
+                    {done && <Icon name="check" size={14} color={colors.engineBlack} />}
+                  </View>
+                  <Text style={[styles.checkText, !done && { color: colors.overdue }]}>{displayItemName(i.name)}</Text>
+                </Pressable>
+              );
+            })}
+            {overdue > 0 && (
+              <View style={styles.overdueChip}>
+                <Text style={styles.overdueText}>{t('reveal.overdue', { count: overdue })}</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {items.length === 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('reveal.emptyTitle')}</Text>
+            <Text style={styles.muted}>{t('reveal.emptySub')}</Text>
+          </View>
+        ) : (
+          <View style={styles.trackedRow}>
+            <Icon name="check" size={16} color={colors.healthy} />
+            <Text style={styles.trackedText}>{t('reveal.tracked', { count: items.length })}</Text>
+          </View>
+        )}
+        {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        {items.length === 0 ? (
+          <Button label={t('setup.suggestIt')} onPress={() => router.push('/onboarding/suggest')} />
+        ) : (
+          <>
+            <Button label={session ? t('reveal.saveToGarage') : t('reveal.save')} onPress={save} loading={saving} />
+            {!session && <Text style={styles.hint}>{t('reveal.saveHint')}</Text>}
+          </>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  center: { justifyContent: 'center', alignItems: 'center', padding: spacing.lg, gap: spacing.md },
+  scroll: { padding: spacing.lg, paddingBottom: spacing.xl },
+  kicker: { ...typography.label, color: colors.orange, marginBottom: spacing.xs },
+  title: { ...typography.title, color: colors.text },
+  muted: { ...typography.body, color: colors.textMuted, fontSize: 14, marginTop: 2 },
+  nextCard: {
+    marginTop: spacing.lg, backgroundColor: colors.surface, borderRadius: radii.lg,
+    padding: spacing.lg, borderLeftWidth: 4, borderLeftColor: colors.orange,
+  },
+  nextLabel: { ...typography.label, color: colors.textMuted },
+  nextKm: { ...typography.title, color: colors.text, fontSize: 34, marginTop: 4 },
+  nextIn: { ...typography.body, color: colors.orange, marginBottom: spacing.md },
+  nextRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 3 },
+  nextItem: { ...typography.body, color: colors.text },
+  section: { marginTop: spacing.xl },
+  sectionTitle: { ...typography.body, color: colors.text, fontSize: 17, fontFamily: 'SpaceGrotesk_600SemiBold' },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: colors.healthy, borderColor: colors.healthy },
+  checkText: { ...typography.body, color: colors.text, flex: 1 },
+  overdueChip: { alignSelf: 'flex-start', marginTop: spacing.sm, backgroundColor: colors.overdue + '22', borderRadius: radii.pill, paddingVertical: 4, paddingHorizontal: 12 },
+  overdueText: { ...typography.label, color: colors.overdue, fontSize: 12 },
+  trackedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
+  trackedText: { ...typography.body, color: colors.textMuted },
+  error: { ...typography.body, color: colors.overdue, marginTop: spacing.md },
+  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm },
+  hint: { ...typography.body, color: colors.textMuted, fontSize: 13, textAlign: 'center' },
+});

@@ -48,7 +48,7 @@
     "welcomeHeadline": "Never get caught off guard by your car again.",
     "welcomeSubheadline": "Exact service schedules, smart reminders, and full history — built for your car.",
     "welcomeTrust": "Free for 6 months · Cancel anytime",
-    "welcomeCta": "Start for free",
+    "welcomeCta": "Start with your car",
     "welcomeSkip": "Skip for now",
     "brandStep": "Who made your car?",
     "brandTitle": "Let's add your car.",
@@ -79,7 +79,8 @@
     "oil5k": "5,000 km oil",
     "oil5kSub": "20W-50 · reminder at 4,000 km",
     "oilUnsure": "Not sure",
-    "oilUnsureSub": "We'll choose based on your km"
+    "oilUnsureSub": "We'll choose based on your km",
+    "haveAccount": "I already have an account"
   },
   "home": {
     "title": "Your car's status",
@@ -542,7 +543,8 @@
     "uploading": "Uploading…",
     "continue": "Continue",
     "phoneWhy": "For WhatsApp service reminders and to recover your account. We never share it.",
-    "phoneInvalid": "That doesn't look like an Egyptian mobile number (01X XXXX XXXX)."
+    "phoneInvalid": "That doesn't look like an Egyptian mobile number (01X XXXX XXXX).",
+    "nextFinish": "Continue"
   },
   "records": {
     "label": "RECORDS",
@@ -568,5 +570,24 @@
     "mileageBody": "Keeps your maintenance plan accurate. Takes 5 seconds.",
     "trialEndingTitle": "Your free months end in 7 days",
     "trialEndingBody": "Your Carvalv year starts then (249.99 EGP). Don't want it? Cancel in iPhone Settings → Apple ID → Subscriptions."
+  },
+  "reveal": {
+    "kicker": "Your schedule is ready",
+    "loading": "Loading your car's schedule…",
+    "nextService": "Next service",
+    "inKm": "in {{km}} km",
+    "more": "+ {{count}} more",
+    "lastTitle": "Your {{km}} km service",
+    "lastSub": "Untick anything that wasn't done. We'll mark it overdue.",
+    "overdue_one": "{{count}} thing is overdue",
+    "overdue_other": "{{count}} things are overdue",
+    "tracked": "{{count}} items tracked for your car",
+    "emptyTitle": "We don't have this car's schedule yet",
+    "emptySub": "Tell us your car and we'll add it.",
+    "save": "Save my schedule",
+    "saveToGarage": "Save to my garage",
+    "saveHint": "Sign in to save it and get a reminder before every service.",
+    "saving": "Saving your schedule…",
+    "sourceEstimated": "Estimated schedule"
   }
 }

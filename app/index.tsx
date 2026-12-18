@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,10 @@ export default function Welcome() {
           <Text style={styles.trustDot}>●</Text>
           <Text style={styles.trustText}>{t('onboarding.welcomeTrust')}</Text>
         </View>
-        <Button label={t('onboarding.welcomeCta')} onPress={() => router.push('/auth')} style={styles.btn} />
+        <Button label={t('onboarding.welcomeCta')} onPress={() => router.push('/onboarding/car-details')} style={styles.btn} />
+        <Pressable onPress={() => router.push('/auth')} hitSlop={8}>
+          <Text style={styles.signIn}>{t('onboarding.haveAccount')}</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -59,4 +62,5 @@ const styles = StyleSheet.create({
   trustDot: { color: colors.healthy, fontSize: 8 },
   trustText: { ...typography.label, color: colors.textMuted, fontSize: 12 },
   btn: {},
+  signIn: { ...typography.body, color: colors.textMuted, fontSize: 14, textAlign: 'center', textDecorationLine: 'underline' },
 });

@@ -8,7 +8,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useQuiz, type Gender, type AcquisitionSource } from '../../lib/quiz-context';
+import { type Gender, type AcquisitionSource } from '../../lib/quiz-context';
+import { useAuth } from '../../lib/auth-context';
+import { supabase } from '../../lib/supabase';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
@@ -158,7 +160,9 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
 
 export default function QuizName() {
   const { t } = useTranslation();
-  const { setDraft } = useQuiz();
+  const { session } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [firstName,         setFirstName]         = useState('');
   const [lastName,          setLastName]           = useState('');
@@ -177,21 +181,29 @@ export default function QuizName() {
   const isValid =
     firstName.trim().length > 0 &&
     phoneOk &&
-    city.trim().length > 0 &&
-    gender != null;
+    city.trim().length > 0;
 
-  const handleNext = () => {
-    if (!isValid) return;
-    setDraft({
-      firstName:         firstName.trim(),
-      lastName:          lastName.trim() || undefined,
-      age:               (!Number.isNaN(ageNum) && ageNum >= 16 && ageNum <= 100) ? ageNum : undefined,
-      city:              city.trim(),
-      phone:             toE164(phoneLocal),
-      gender,
-      acquisitionSource,
-    });
-    router.push('/onboarding/car-details');
+  // Last setup step (value-first order: car -> schedule -> sign in -> you -> trial).
+  const handleNext = async () => {
+    if (!isValid || saving) return;
+    if (!session?.user) { router.replace('/'); return; }
+    setSaving(true);
+    setSaveError(null);
+    const { error: err } = await supabase.from('profiles').upsert({
+      user_id:                    session.user.id,
+      first_name:                 firstName.trim(),
+      last_name:                  lastName.trim() || null,
+      age:                        (!Number.isNaN(ageNum) && ageNum >= 16 && ageNum <= 100) ? ageNum : null,
+      city:                       city.trim(),
+      phone:                      toE164(phoneLocal),
+      gender:                     gender ?? null,
+      acquisition_source:         acquisitionSource ?? null,
+      mileage_reminder_frequency: 'weekly',
+      quiz_completed_at:          new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    setSaving(false);
+    if (err) { setSaveError(err.message); return; }
+    router.replace('/paywall');
   };
 
   return (
@@ -206,7 +218,6 @@ export default function QuizName() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.step}>1 of 5</Text>
           <Text style={styles.title}>{t('intro.nameTitle')}</Text>
           <Text style={styles.sub}>{t('intro.nameSub')}</Text>
 
@@ -217,13 +228,6 @@ export default function QuizName() {
               placeholder={t('intro.firstNameEg')}
               value={firstName}
               onChangeText={setFirstName}
-            />
-
-            <ChipRow
-              label={t('intro.gender')}
-              options={GENDER_OPTIONS}
-              selected={gender}
-              onSelect={setGender}
             />
 
             <CityPicker value={city} onSelect={setCity} />
@@ -262,6 +266,14 @@ export default function QuizName() {
             />
 
             <ChipRow
+              label={t('intro.gender')}
+              options={GENDER_OPTIONS}
+              selected={gender}
+              onSelect={setGender}
+              optional
+            />
+
+            <ChipRow
               label={t('intro.heard')}
               options={ACQUISITION_OPTIONS}
               selected={acquisitionSource}
@@ -272,10 +284,12 @@ export default function QuizName() {
 
           <View style={styles.footer}>
             <Button
-              label={isValid ? t('intro.nextAddCar') : t('intro.fillRequired')}
+              label={isValid ? t('intro.nextFinish') : t('intro.fillRequired')}
               onPress={handleNext}
               disabled={!isValid}
+              loading={saving}
             />
+            {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -284,6 +298,7 @@ export default function QuizName() {
 }
 
 const styles = StyleSheet.create({
+  saveError:  { ...typography.body, color: colors.overdue, marginTop: 8, textAlign: 'center' },
   container:  { flex: 1, backgroundColor: colors.background },
   kav:        { flex: 1 },
   scroll:     { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },

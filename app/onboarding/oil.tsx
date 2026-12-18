@@ -15,7 +15,7 @@ export default function OilStep() {
   const choose = (grade: OilGrade | 'unsure') => {
     const g = grade === 'unsure' ? gradeForUnsure(draft.mileageKm ?? 0) : grade;
     setDraft({ oilRemindKm: OIL_DEFAULT_REMIND_KM[g] });
-    router.push('/onboarding/done');
+    router.push('/onboarding/schedule');
   };
 
   const Option = ({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) => (

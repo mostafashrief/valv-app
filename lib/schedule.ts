@@ -1,0 +1,175 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from './supabase';
+import { OIL_DEFAULT_REMIND_KM, OIL_SOURCE, gradeForUnsure, isEngineOilItem } from './oil';
+import { requestNotificationPermission, scheduleMileageReminder } from './notifications';
+import type { OnboardingDraft } from '../types/car';
+
+// Value-first setup (Launch-Plan-v2 part B): the schedule is built BEFORE sign-in
+// (maintenance_schedules is public-read), shown to the user, then saved once they
+// sign in. The pending car survives the sign-in hop (and an app restart) in AsyncStorage.
+
+const TIMING_BELT_NAMES = ['timing belt', 'coolant pump drive belt'];
+const DSG_NAMES    = ['dsg fluid', 's-tronic fluid', 'edc fluid'];
+const CVT_NAMES    = ['cvt fluid', 'cvt oil'];
+const AT_NAMES     = ['transmission fluid (at)'];
+const MANUAL_NAMES = ['gearbox oil', 'manual transmission oil'];
+
+function keepForCar(name: string, transmission: string, timingSystem: string): boolean {
+  const n = name.toLowerCase();
+  // Unknown timing keeps the belt item (a needless reminder beats a snapped belt).
+  if (TIMING_BELT_NAMES.some((t) => n.includes(t))) return timingSystem !== 'chain';
+  if (DSG_NAMES.some((t) => n.includes(t)))         return transmission === 'dsg';
+  if (CVT_NAMES.some((t) => n.includes(t)))         return transmission === 'cvt';
+  if (AT_NAMES.some((t) => n.includes(t)))          return transmission === 'automatic';
+  if (MANUAL_NAMES.some((t) => n.includes(t)))      return transmission === 'manual';
+  return true;
+}
+
+// Badge tag: official rows -> brand ("<Brand> official"), manual-based -> "manual:<Brand>",
+// estimates -> "estimated", oil -> "oil" (see sourceBadge on Home).
+function sourceTag(dataSource: string | null | undefined, brand: string): string {
+  if (dataSource === 'manufacturer_manual') return `manual:${brand}`;
+  if (dataSource === 'estimated') return 'estimated';
+  return brand;
+}
+
+export interface ScheduleItem {
+  name: string;
+  interval_km: number | null;
+  interval_days: number | null;
+  source: string;
+}
+
+export interface PendingCar {
+  brand: string;
+  model: string;
+  year: number;
+  mileageKm: number;
+  transmission?: string;
+  timingSystem?: string;
+  items: ScheduleItem[];
+  /** Item names the user says were NOT done at their last service (become overdue). */
+  notDone: string[];
+}
+
+const LAST_SERVICE_STEP = 10000;
+
+/** km of the last regular service before currentKm (0 if none). */
+export function lastServiceKm(currentKm: number): number {
+  return Math.floor(currentKm / LAST_SERVICE_STEP) * LAST_SERVICE_STEP;
+}
+
+/** Last km checkpoint for an interval (assumes the schedule was followed). */
+export function lastCheckpoint(currentKm: number, intervalKm: number): number {
+  return Math.floor(currentKm / intervalKm) * intervalKm;
+}
+
+export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleItem[]> {
+  if (!draft.brand || !draft.model || !draft.year) return [];
+  const { data, error } = await supabase
+    .from('maintenance_schedules')
+    .select('*')
+    .eq('brand', draft.brand)
+    .or(`model.eq.${draft.model},model.is.null`)
+    .or('engine_type.eq.petrol,engine_type.is.null');
+  if (error) throw error;
+
+  const km = draft.mileageKm ?? 0;
+  const oilKm = draft.oilRemindKm ?? OIL_DEFAULT_REMIND_KM[gradeForUnsure(km)];
+  const seen = new Set<string>();
+  return (data ?? [])
+    .filter((s: any) =>
+      (s.year_from == null || s.year_from <= draft.year!) &&
+      (s.year_to   == null || s.year_to   >= draft.year!))
+    .filter((s: any) => keepForCar(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'))
+    .filter((s: any) => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((s: any) => {
+      const oil = isEngineOilItem(s.name);
+      return {
+        name: s.name,
+        interval_km: oil ? oilKm : s.interval_km ?? null,
+        interval_days: s.interval_days ?? null,
+        source: oil ? OIL_SOURCE : sourceTag(s.data_source, draft.brand!),
+      };
+    });
+}
+
+/** Items whose checkpoint falls on the user's last regular service: we ask if they were done. */
+export function itemsAtLastService(items: ScheduleItem[], currentKm: number): ScheduleItem[] {
+  const last = lastServiceKm(currentKm);
+  if (last === 0) return [];
+  return items.filter((i) => i.interval_km != null && lastCheckpoint(currentKm, i.interval_km) === last);
+}
+
+/** Items due at the next regular service (the "Next service" card). */
+export function nextService(items: ScheduleItem[], currentKm: number): { km: number; items: ScheduleItem[] } | null {
+  const withKm = items.filter((i) => i.interval_km);
+  if (withKm.length === 0) return null;
+  const nextKm = Math.min(...withKm.map((i) => lastCheckpoint(currentKm, i.interval_km!) + i.interval_km!));
+  return { km: nextKm, items: withKm.filter((i) => lastCheckpoint(currentKm, i.interval_km!) + i.interval_km! === nextKm) };
+}
+
+// ── Pending car (between "Save my schedule" and sign-in) ────────────────────
+const KEY = 'pending_car_v1';
+let memo: PendingCar | null = null;
+
+export async function setPendingCar(car: PendingCar | null) {
+  memo = car;
+  if (car) await AsyncStorage.setItem(KEY, JSON.stringify(car));
+  else await AsyncStorage.removeItem(KEY);
+}
+
+export async function getPendingCar(): Promise<PendingCar | null> {
+  if (memo) return memo;
+  const raw = await AsyncStorage.getItem(KEY);
+  memo = raw ? (JSON.parse(raw) as PendingCar) : null;
+  return memo;
+}
+
+/** Creates the car + its items for this user, then clears the pending car. */
+export async function savePendingCar(userId: string): Promise<{ carId: string } | { error: string }> {
+  const p = await getPendingCar();
+  if (!p) return { error: 'no pending car' };
+
+  const { data: car, error: carErr } = await supabase
+    .from('cars')
+    .insert({
+      user_id: userId,
+      brand: p.brand,
+      model: p.model,
+      year: p.year,
+      current_mileage_km: p.mileageKm,
+      transmission: p.transmission ?? null,
+      timing_system: p.timingSystem ?? null,
+    })
+    .select()
+    .single();
+  if (carErr || !car) return { error: carErr?.message ?? 'car insert failed' };
+
+  const now = new Date().toISOString();
+  const rows = p.items.map((i) => {
+    const notDone = p.notDone.includes(i.name);
+    return {
+      car_id: car.id,
+      name: i.name,
+      interval_km: i.interval_km,
+      interval_days: i.interval_days,
+      // Assume the schedule was followed up to today. What the user unticked was last
+      // done one interval earlier, so it shows as overdue right away.
+      last_done_at_km: i.interval_km
+        ? Math.max(0, lastCheckpoint(p.mileageKm, i.interval_km) - (notDone ? i.interval_km : 0))
+        : null,
+      last_done_at: i.interval_days && !notDone ? now : null,
+      source: i.source,
+    };
+  });
+  if (rows.length) {
+    const { error: itemsErr } = await supabase.from('maintenance_items').insert(rows);
+    if (itemsErr) return { error: itemsErr.message };
+  }
+  await setPendingCar(null);
+  // Reminders make sense now: they've just seen their schedule.
+  await requestNotificationPermission().catch(() => false);
+  await scheduleMileageReminder('weekly').catch(() => {});
+  return { carId: car.id };
+}

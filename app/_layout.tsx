@@ -34,12 +34,8 @@ import { QuizProvider } from '../lib/quiz-context';
 import { RevenueCatProvider, useRevenueCat } from '../lib/revenue-cat';
 import { colors } from '../constants/theme';
 import { router, useSegments } from 'expo-router';
-import { supabase } from '../lib/supabase';
+import { routeAfterSignIn } from '../lib/post-auth';
 
-async function userHasCar(userId: string): Promise<boolean> {
-  const { data } = await supabase.from('cars').select('id').eq('user_id', userId).limit(1);
-  return (data?.length ?? 0) > 0;
-}
 
 // Routes every session change to the right screen.
 // Runs once on mount (cold launch) and again whenever the user signs in or out.
@@ -57,8 +53,9 @@ function AuthGate() {
     const inTabs = segments[0] === '(tabs)';
 
     if (!session) {
-      // Not signed in — send to welcome unless already there or in auth
-      if (!inAuthGroup && segments[0] !== undefined && segments[0] !== 'index') {
+      // Not signed in: welcome, auth and the car setup (value-first: schedule before sign-in)
+      // are open; everything else goes to welcome.
+      if (!inAuthGroup && !inOnboarding && segments[0] !== undefined && segments[0] !== 'index') {
         router.replace('/');
       }
       didRoute.current = false;
@@ -71,9 +68,7 @@ function AuthGate() {
     const onPublicScreen = !inTabs && !inOnboarding && !inQuiz && segments[0] !== 'item' && segments[0] !== 'paywall';
     if (!onPublicScreen) return;
 
-    userHasCar(session.user.id).then((hasCar) => {
-      router.replace(hasCar ? '/(tabs)' : '/quiz/name');
-    });
+    routeAfterSignIn(session.user.id);
   }, [session, initializing]);
 
   return null;
@@ -139,7 +134,7 @@ export default function RootLayout() {
     initNotificationHandler();
     initLanguage().catch(() => {});
     refreshPushTokenIfGranted().catch(() => {});
-    // Notification permission is asked after the user adds a car (onboarding/done),
+    // Notification permission is asked after the user adds a car (onboarding/schedule),
     // when the reminder has a reason. Asking on first launch got reflexive "Don't allow".
 
     if (Platform.OS === 'web') return;
