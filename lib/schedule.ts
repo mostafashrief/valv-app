@@ -64,6 +64,21 @@ export function lastCheckpoint(currentKm: number, intervalKm: number): number {
   return Math.floor(currentKm / intervalKm) * intervalKm;
 }
 
+/**
+ * Where the item was last done, assuming the schedule was followed. Oil follows the
+ * user's own reminder km (8,000 / 4,000…), which doesn't sit on the 10,000 grid, but in
+ * real life it's changed at the regular service: so oil counts as done at the last
+ * regular service when that's within one oil interval.
+ */
+export function assumedLastDoneKm(item: ScheduleItem, currentKm: number): number {
+  const km = item.interval_km!;
+  if (item.source === OIL_SOURCE) {
+    const last = lastServiceKm(currentKm);
+    if (last > 0 && currentKm - last < km) return last;
+  }
+  return lastCheckpoint(currentKm, km);
+}
+
 export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleItem[]> {
   if (!draft.brand || !draft.model || !draft.year) return [];
   const { data, error } = await supabase
@@ -98,15 +113,16 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
 export function itemsAtLastService(items: ScheduleItem[], currentKm: number): ScheduleItem[] {
   const last = lastServiceKm(currentKm);
   if (last === 0) return [];
-  return items.filter((i) => i.interval_km != null && lastCheckpoint(currentKm, i.interval_km) === last);
+  return items.filter((i) => i.interval_km != null && assumedLastDoneKm(i, currentKm) === last);
 }
 
 /** Items due at the next regular service (the "Next service" card). */
 export function nextService(items: ScheduleItem[], currentKm: number): { km: number; items: ScheduleItem[] } | null {
   const withKm = items.filter((i) => i.interval_km);
   if (withKm.length === 0) return null;
-  const nextKm = Math.min(...withKm.map((i) => lastCheckpoint(currentKm, i.interval_km!) + i.interval_km!));
-  return { km: nextKm, items: withKm.filter((i) => lastCheckpoint(currentKm, i.interval_km!) + i.interval_km! === nextKm) };
+  const due = (i: ScheduleItem) => assumedLastDoneKm(i, currentKm) + i.interval_km!;
+  const nextKm = Math.min(...withKm.map(due));
+  return { km: nextKm, items: withKm.filter((i) => due(i) === nextKm) };
 }
 
 // ── Pending car (between "Save my schedule" and sign-in) ────────────────────
@@ -157,7 +173,7 @@ export async function savePendingCar(userId: string): Promise<{ carId: string } 
       // Assume the schedule was followed up to today. What the user unticked was last
       // done one interval earlier, so it shows as overdue right away.
       last_done_at_km: i.interval_km
-        ? Math.max(0, lastCheckpoint(p.mileageKm, i.interval_km) - (notDone ? i.interval_km : 0))
+        ? Math.max(0, assumedLastDoneKm(i, p.mileageKm) - (notDone ? i.interval_km : 0))
         : null,
       last_done_at: i.interval_days && !notDone ? now : null,
       source: i.source,

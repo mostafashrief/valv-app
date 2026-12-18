@@ -14,8 +14,8 @@
     "no": "No"
   },
   "auth": {
-    "choiceTitle": "One tap to get started.",
-    "choiceSub": "Takes 30 seconds. Free for 6 months.",
+    "choiceTitle": "Save your schedule.",
+    "choiceSub": "One tap. We'll remind you before every service.",
     "withGoogle": "Continue with Google",
     "withEmail": "Or use your email",
     "withPhone": "Continue with phone number",

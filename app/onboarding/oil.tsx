@@ -47,5 +47,5 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   rowText: { ...typography.body, color: colors.text, fontSize: 17 },
-  rowSub: { ...typography.label, color: colors.textMuted, fontSize: 13, marginTop: 2 },
+  rowSub: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 2 },
 });

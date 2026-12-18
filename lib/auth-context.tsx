@@ -40,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // signInWithGoogle guards against a missing real client ID before prompting.
   const [_googleRequest, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
     iosClientId: GOOGLE_IOS_CLIENT_ID || 'placeholder',
+    webClientId: 'placeholder', // web preview only (Google sign-in is iOS-only); keeps the hook from throwing
   });
 
   useEffect(() => {
