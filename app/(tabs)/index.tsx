@@ -11,6 +11,7 @@ import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { useCar } from '../../lib/car-context';
 import { useAuth } from '../../lib/auth-context';
+import { NextServiceCard } from '../../components/NextServiceCard';
 import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../../lib/maintenance';
 import { scheduleMaintenceNotifications } from '../../lib/notifications';
 import { parseUserInt } from '../../lib/numbers';
@@ -343,22 +344,10 @@ export default function Home() {
         </Pressable>
       )}
 
-      <View style={styles.summaryRow}>
-        {overdueCount > 0 && (
-          <View style={[styles.chip, { backgroundColor: colors.overdue + '22' }]}>
-            <Text style={[styles.chipText, { color: colors.overdue }]}>{t('home.overdueCount', { count: overdueCount })}</Text>
-          </View>
-        )}
-        {dueSoonCount > 0 && (
-          <View style={[styles.chip, { backgroundColor: colors.dueSoon + '22' }]}>
-            <Text style={[styles.chipText, { color: colors.dueSoon }]}>{t('home.dueSoonCount', { count: dueSoonCount })}</Text>
-          </View>
-        )}
-        {overdueCount === 0 && dueSoonCount === 0 && !loading && (
-          <Text style={styles.allClear}>{t('home.allClear')}</Text>
-        )}
-        {error && <Text style={[styles.chipText, { color: colors.overdue }]}>{error}</Text>}
-      </View>
+      {error && <Text style={[styles.chipText, { color: colors.overdue, marginHorizontal: spacing.lg }]}>{error}</Text>}
+      {!loading && activeCar && statuses.length > 0 && (
+        <NextServiceCard statuses={statuses} car={activeCar} onChanged={() => { reloadCars(); refresh(); }} />
+      )}
 
       {loading ? (
         <View style={styles.center}>

@@ -553,7 +553,12 @@
     "noKm": "No km recorded",
     "atKm": "{{km}} KM",
     "emptySub": "Log a service from the Home tab and it shows up here, grouped by milestone.",
-    "service": "Service"
+    "service": "Service",
+    "servicesLogged_one": "1 service logged",
+    "servicesLogged_other": "{{count}} services logged",
+    "periodYear": "This year",
+    "periodLastYear": "Last year",
+    "periodAll": "All time"
   },
   "booklet": {
     "photoPermission": "Allow photo access to upload your service booklet."
@@ -589,5 +594,20 @@
     "saveHint": "Sign in to save it and get a reminder before every service.",
     "saving": "Saving your schedule…",
     "sourceEstimated": "Estimated schedule"
+  },
+  "next": {
+    "title": "Next service",
+    "doNow_one": "Do this now · overdue",
+    "doNow_other": "Do these now · {{count}} overdue",
+    "inKm": "in {{km}} km",
+    "around": "around {{when}}",
+    "lastPaid": "Last time you paid {{amount}} EGP for these",
+    "logAll": "Log this service",
+    "logTitle": "Log this service",
+    "logSub_one": "Marks 1 item as done.",
+    "logSub_other": "Marks all {{count}} items as done.",
+    "kmLabel": "Odometer at the service (km)",
+    "costLabel": "Total cost (EGP, optional)",
+    "costPlaceholder": "e.g. 1,850"
   }
 }

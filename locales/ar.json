@@ -553,7 +553,16 @@
     "noKm": "من غير كيلومترات",
     "atKm": "{{km}} كم",
     "emptySub": "سجّل صيانة من الرئيسية وهتظهر هنا، متقسمة حسب الكيلومترات.",
-    "service": "صيانة"
+    "service": "صيانة",
+    "servicesLogged_zero": "مفيش صيانات متسجلة",
+    "servicesLogged_one": "صيانة واحدة متسجلة",
+    "servicesLogged_two": "صيانتين متسجلين",
+    "servicesLogged_few": "{{count}} صيانات متسجلة",
+    "servicesLogged_many": "{{count}} صيانة متسجلة",
+    "servicesLogged_other": "{{count}} صيانة متسجلة",
+    "periodYear": "السنة دي",
+    "periodLastYear": "السنة اللي فاتت",
+    "periodAll": "من الأول"
   },
   "booklet": {
     "photoPermission": "اسمح بالوصول للصور عشان ترفع كتيّب الصيانة."
@@ -593,5 +602,28 @@
     "saveHint": "سجّل دخول عشان تحفظه ونفكّرك قبل كل صيانة.",
     "saving": "بنحفظ جدولك…",
     "sourceEstimated": "جدول تقديري"
+  },
+  "next": {
+    "title": "الصيانة الجاية",
+    "doNow_zero": "مفيش حاجة متأخرة",
+    "doNow_one": "اعملها دلوقتي · متأخرة",
+    "doNow_two": "اعملهم دلوقتي · حاجتين متأخرين",
+    "doNow_few": "اعملهم دلوقتي · {{count}} متأخرين",
+    "doNow_many": "اعملهم دلوقتي · {{count}} متأخرة",
+    "doNow_other": "اعملهم دلوقتي · {{count}} متأخرة",
+    "inKm": "بعد {{km}} كم",
+    "around": "تقريبًا في {{when}}",
+    "lastPaid": "آخر مرة دفعت {{amount}} جنيه في دول",
+    "logAll": "سجّل الصيانة دي",
+    "logTitle": "سجّل الصيانة دي",
+    "logSub_zero": "",
+    "logSub_one": "هتتعلّم إنها اتعملت.",
+    "logSub_two": "البندين هيتعلّموا إنهم اتعملوا.",
+    "logSub_few": "الـ {{count}} بنود هيتعلّموا إنهم اتعملوا.",
+    "logSub_many": "الـ {{count}} بند هيتعلّموا إنهم اتعملوا.",
+    "logSub_other": "الـ {{count}} بند هيتعلّموا إنهم اتعملوا.",
+    "kmLabel": "العداد وقت الصيانة (كم)",
+    "costLabel": "التكلفة الكلية (جنيه، اختياري)",
+    "costPlaceholder": "مثلاً 1,850"
   }
 }

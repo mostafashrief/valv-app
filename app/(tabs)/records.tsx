@@ -89,7 +89,7 @@ export default function Records() {
   const { activeCar } = useCar();
   const [allLogs, setAllLogs] = useState<ServiceLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState<Period>('all');
+  const [period, setPeriod] = useState<Period>('year');
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
   const load = useCallback(async () => {
@@ -167,7 +167,7 @@ export default function Records() {
                 {totalSpent > 0 ? `${totalSpent.toLocaleString()} EGP` : '—'}
               </Text>
               <Text style={styles.spendSub}>
-                {loggedCount} service{loggedCount !== 1 ? 's' : ''} logged
+                {t('records.servicesLogged', { count: loggedCount })}
               </Text>
             </View>
             <Text style={styles.spendLabel}>{t('records.totalSpent')}</Text>
@@ -176,9 +176,9 @@ export default function Records() {
           {/* Period filter */}
           <View style={styles.periodRow}>
             {([
-              ['year', 'This Year'],
-              ['last_year', 'Last Year'],
-              ['all', 'All Time'],
+              ['year', t('records.periodYear')],
+              ['last_year', t('records.periodLastYear')],
+              ['all', t('records.periodAll')],
             ] as [Period, string][]).map(([key, label]) => (
               <Pressable
                 key={key}
