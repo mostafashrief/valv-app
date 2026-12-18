@@ -1,3 +1,5 @@
+import { EXTRA_BRANDS, EXTRA_YEAR_RANGES } from './cars-seed-extra';
+
 export interface CarBrandSeed {
   brand: string;
   models: string[];
@@ -17,7 +19,7 @@ export interface ModelYearRange {
 //   'estimated'            sourced estimate (sibling engine / service data) -> "Estimate"
 // Never add a model here without its schedule rows (with sources in notes / source_url).
 // Research + sources: 02_Product/Schedules-Research/ in the Carvalv workspace.
-export const CAR_BRANDS_SEED: CarBrandSeed[] = [
+const BASE_BRANDS: CarBrandSeed[] = [
   {
     brand: 'Toyota',
     models: [
@@ -107,7 +109,7 @@ export const CAR_BRANDS_SEED: CarBrandSeed[] = [
 
 // Year ranges covered by official maintenance schedules.
 // Users can only pick years within these bounds — no schedule exists outside them.
-export const MODEL_YEAR_RANGES: ModelYearRange[] = [
+const BASE_YEAR_RANGES: ModelYearRange[] = [
   // Nissan: Middle East Warranty & Maintenance Booklet (2021). Qashqai J11 / X-Trail T32 only.
   { brand: 'Nissan', model: 'Sunny',   yearFrom: 2014, yearTo: null },
   { brand: 'Nissan', model: 'Sentra',  yearFrom: 2013, yearTo: null },
@@ -175,3 +177,18 @@ export const MODEL_YEAR_RANGES: ModelYearRange[] = [
   { brand: 'Audi', model: 'Q5 · 2.0T TFSI · DSG',         yearFrom: 2017, yearTo: null },
   { brand: 'Audi', model: 'Q7 · 2.0T TFSI · Automatic',   yearFrom: 2015, yearTo: null },
 ];
+
+// Base list (hand-curated, official docs) + generated list from the Dec 2026 research.
+function mergeBrands(base: CarBrandSeed[], extra: CarBrandSeed[]): CarBrandSeed[] {
+  const out = base.map((b) => ({ brand: b.brand, models: [...b.models] }));
+  for (const e of extra) {
+    const hit = out.find((b) => b.brand === e.brand);
+    if (hit) hit.models.push(...e.models.filter((m) => !hit.models.includes(m)));
+    else out.push({ brand: e.brand, models: [...e.models] });
+  }
+  return out.sort((a, b) => a.brand.localeCompare(b.brand));
+}
+
+export const CAR_BRANDS_SEED: CarBrandSeed[] = mergeBrands(BASE_BRANDS, EXTRA_BRANDS);
+// Base ranges first: Array.find returns them before any generated duplicate.
+export const MODEL_YEAR_RANGES: ModelYearRange[] = [...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES];
