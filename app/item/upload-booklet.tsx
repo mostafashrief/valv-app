@@ -38,7 +38,7 @@ export default function UploadBooklet() {
     setUploading(true);
     try {
       const { data: { session: s } } = await supabase.auth.getSession();
-      const uploadedUrls: string[] = [];
+      const uploadedPaths: string[] = [];
 
       await Promise.all(result.assets.map(async (asset) => {
         const ext = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
@@ -54,16 +54,15 @@ export default function UploadBooklet() {
             headers: { Authorization: `Bearer ${s?.access_token}`, 'x-upsert': 'true' },
           }
         );
-        const { data: urlData } = supabase.storage.from('receipts').getPublicUrl(path);
-        uploadedUrls.push(urlData.publicUrl);
+        uploadedPaths.push(path);
       }));
 
       // Record the upload against the active car so we can reference it later
-      if (activeCar && uploadedUrls.length > 0) {
+      if (activeCar && uploadedPaths.length > 0) {
         await supabase.from('booklet_uploads').insert({
           car_id: activeCar.id,
           user_id: session?.user.id,
-          photo_urls: uploadedUrls,
+          photo_urls: uploadedPaths,
           uploaded_at: new Date().toISOString(),
         });
       }
