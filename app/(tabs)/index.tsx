@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
+import { temporaryPhotoUrl } from '../../lib/photos';
 import { useCar } from '../../lib/car-context';
 import { useAuth } from '../../lib/auth-context';
 import { NextServiceCard } from '../../components/NextServiceCard';
@@ -224,11 +225,12 @@ export default function Home() {
         .upload(fileName, arrayBuffer, { contentType: 'image/jpeg' });
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from('receipts').getPublicUrl(fileName);
+      const imageUrl = await temporaryPhotoUrl(fileName);
+      if (!imageUrl) throw new Error('no photo link');
 
       // Call edge function
       const fnRes = await supabase.functions.invoke('parse-odometer', {
-        body: { image_url: urlData.publicUrl },
+        body: { image_url: imageUrl },
       });
       if (fnRes.error) throw fnRes.error;
       const km: number | null = fnRes.data?.mileage_km ?? null;

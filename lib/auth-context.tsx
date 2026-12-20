@@ -5,6 +5,7 @@ import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { clearPhotoLinks } from './photos';
 
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
@@ -176,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) console.error('[auth] signOut failed:', error.message);
         setSession(null);
+        clearPhotoLinks();
         await AsyncStorage.removeItem('active_car_id').catch(() => {});
       },
     }),

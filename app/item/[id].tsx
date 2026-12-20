@@ -11,6 +11,8 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
+import { temporaryPhotoUrl } from '../../lib/photos';
+import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
 import { calcItemStatus } from '../../lib/maintenance';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
@@ -60,8 +62,8 @@ export default function ItemDetail() {
   const [doneAtDate, setDoneAtDate] = useState('');
   const [costEgp, setCostEgp] = useState('');
   const [notes, setNotes] = useState('');
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
-  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [receiptUri, setReceiptUri] = useState<string | null>(null);   // photo just picked, on this phone
+  const [receiptPath, setReceiptPath] = useState<string | null>(null); // saved photo, in private storage
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -98,8 +100,8 @@ export default function ItemDetail() {
     setDoneAtDate(existing ? existing.done_at.split('T')[0] : new Date().toISOString().split('T')[0]);
     setCostEgp(existing?.cost_egp != null ? String(existing.cost_egp) : '');
     setNotes(existing?.notes ?? '');
-    setReceiptUri(existing?.receipt_url ?? null);
-    setReceiptUrl(existing?.receipt_url ?? null);
+    setReceiptUri(null);
+    setReceiptPath(existing?.receipt_url ?? null);
     setLogVisible(true);
   };
 
@@ -137,9 +139,9 @@ export default function ItemDetail() {
       );
       if (uploadRes.status >= 400) throw new Error(uploadRes.body);
 
-      const { data: urlData } = supabase.storage.from('receipts').getPublicUrl(path);
-      const publicUrl = urlData.publicUrl;
-      setReceiptUrl(publicUrl);
+      setReceiptPath(path);
+      const imageUrl = await temporaryPhotoUrl(path);
+      if (!imageUrl) return; // the photo is saved; only the auto-fill is skipped
 
       // Call AI parse function
       const res = await fetch(PARSE_RECEIPT_FN, {
@@ -148,7 +150,7 @@ export default function ItemDetail() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${s?.access_token}`,
         },
-        body: JSON.stringify({ image_url: publicUrl }),
+        body: JSON.stringify({ image_url: imageUrl }),
       });
 
       if (res.ok) {
@@ -193,7 +195,7 @@ export default function ItemDetail() {
       done_at: logDate,
       cost_egp: cost,
       notes: notes || null,
-      receipt_url: receiptUrl,
+      receipt_url: receiptPath,
     };
 
     const logOp = editingLogId
@@ -226,7 +228,7 @@ export default function ItemDetail() {
 
     setSaving(false);
     if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
-    track('service_logged', { via: 'item', items: 1, has_cost: cost != null, has_receipt: !!receiptUrl, edit: !!editingLogId });
+    track('service_logged', { via: 'item', items: 1, has_cost: cost != null, has_receipt: !!receiptPath, edit: !!editingLogId });
     setLogVisible(false);
     loadData();
     reloadCars();
@@ -346,7 +348,7 @@ export default function ItemDetail() {
               </View>
               {log.notes && <Text style={styles.logNotes}>{log.notes}</Text>}
               {log.receipt_url && (
-                <Image source={{ uri: log.receipt_url }} style={styles.receiptThumb} resizeMode="cover" />
+                <PrivatePhoto path={log.receipt_url} style={styles.receiptThumb} />
               )}
             </View>
           )}
@@ -414,6 +416,8 @@ export default function ItemDetail() {
                 <ActivityIndicator color={colors.orange} size="small" />
               ) : receiptUri ? (
                 <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
+              ) : receiptPath ? (
+                <PrivatePhoto path={receiptPath} style={styles.receiptPreview} />
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Icon name="paperclip" size={16} color={colors.orange} />

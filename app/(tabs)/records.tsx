@@ -3,11 +3,12 @@ import i18n from '../../lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
-  ActivityIndicator, Image,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
+import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
 import { displayItemName } from '../../lib/itemNames';
 
@@ -265,11 +266,7 @@ export default function Records() {
                         <Text style={styles.logNotes}>{log.notes}</Text>
                       ) : null}
                       {log.receipt_url ? (
-                        <Image
-                          source={{ uri: log.receipt_url }}
-                          style={styles.receiptThumb}
-                          resizeMode="cover"
-                        />
+                        <PrivatePhoto path={log.receipt_url} style={styles.receiptThumb} />
                       ) : null}
                     </View>
                   ))}
