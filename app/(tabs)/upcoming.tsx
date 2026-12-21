@@ -10,6 +10,7 @@ import { useCar } from '../../lib/car-context';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getItemAction, type ItemAction } from '../../lib/maintenance';
+import { PartIcon } from '../../components/PartIcon';
 import { displayItemName } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
@@ -164,8 +165,9 @@ export default function PitStop() {
 
   const currentKm = activeCar?.current_mileage_km ?? 0;
   const lastMilestone = Math.floor(currentKm / MILESTONE_STEP) * MILESTONE_STEP;
-  const nextMilestone = lastMilestone + MILESTONE_STEP;
-  const nextNextMilestone = nextMilestone + MILESTONE_STEP;
+  // Same answer as Home: the first km at which something is due.
+  const ahead = sections.flatMap((s) => s.data).map((i) => i.dueAtKm).filter((k): k is number => k != null && k > currentKm);
+  const nextMilestone = ahead.length ? Math.min(...ahead) : lastMilestone + MILESTONE_STEP;
   const kmToNext = nextMilestone - currentKm;
 
   const load = useCallback(async () => {
@@ -244,6 +246,7 @@ export default function PitStop() {
             style={[styles.card, { borderLeftColor: section.accent }]}
             onPress={() => router.push(`/item/${item.id}`)}
           >
+            <PartIcon name={item.name} />
             <View style={styles.cardLeft}>
               <Text style={[styles.actionTag, { color: item.action === 'inspect' ? colors.actionInspect : colors.actionReplace }]}>
                 {item.action === 'inspect' ? t('home.actionInspect') : t('home.actionReplace')}
@@ -328,6 +331,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
   },
   cardLeft:  { flex: 1 },
   cardName:  { ...typography.body, color: colors.text, fontWeight: '600', fontSize: 15 },

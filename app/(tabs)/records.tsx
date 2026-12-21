@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import i18n from '../../lib/i18n';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
@@ -8,8 +7,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
+import { LogServiceSheet, type LoggableItem } from '../../components/LogServiceSheet';
+import { formatDate } from '../../components/DateFields';
+import { PartIcon } from '../../components/PartIcon';
+import { getItemAction } from '../../lib/maintenance';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
+import { Icon } from '../../components/Icon';
+import { Button } from '../../components/Button';
 import { displayItemName } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
@@ -40,11 +45,6 @@ const NO_KM_MILESTONE = -1; // sentinel for logs with no km reading
 function getMilestone(km: number | null): number {
   if (km == null) return NO_KM_MILESTONE;
   return Math.floor(km / MILESTONE_STEP) * MILESTONE_STEP;
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function filterByPeriod(logs: ServiceLog[], period: Period): ServiceLog[] {
@@ -88,7 +88,9 @@ function groupByMilestone(logs: ServiceLog[]): MilestoneGroup[] {
 
 export default function Records() {
   const { t } = useTranslation();
-  const { activeCar } = useCar();
+  const { activeCar, reloadCars } = useCar();
+  const [items, setItems] = useState<LoggableItem[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
   const [allLogs, setAllLogs] = useState<ServiceLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<Period>('year');
@@ -98,11 +100,15 @@ export default function Records() {
     if (!activeCar) return;
     setLoading(true);
 
-    const { data } = await supabase
-      .from('service_logs')
-      .select('*, maintenance_items(name)')
-      .eq('car_id', activeCar.id)
-      .order('done_at', { ascending: false });
+    const [{ data }, { data: carItems }] = await Promise.all([
+      supabase
+        .from('service_logs')
+        .select('*, maintenance_items(name)')
+        .eq('car_id', activeCar.id)
+        .order('done_at', { ascending: false }),
+      supabase.from('maintenance_items').select('id, name').eq('car_id', activeCar.id),
+    ]);
+    setItems((carItems ?? []) as LoggableItem[]);
 
     const mapped: ServiceLog[] = (data ?? []).map((r: any) => ({
       id: r.id,
@@ -125,6 +131,15 @@ export default function Records() {
   const groups = groupByMilestone(filtered);
   const totalSpent = filtered.reduce((s, l) => s + (l.cost_egp ?? 0), 0);
   const loggedCount = filtered.length;
+  const egp = (n: number) => t('common.egp', { amount: n.toLocaleString('en-US') });
+
+  // Parts changed in this period: how many times, and when last (logs are newest first).
+  const changed = new Map<string, { count: number; last: string }>();
+  for (const l of filtered) {
+    if (getItemAction(l.item_name) !== 'replace') continue;
+    const hit = changed.get(l.item_name);
+    if (hit) hit.count += 1; else changed.set(l.item_name, { count: 1, last: l.done_at });
+  }
 
   const toggleExpand = (milestone: number) =>
     setExpanded((prev) => {
@@ -133,7 +148,7 @@ export default function Records() {
       return next;
     });
 
-  if (loading) {
+  if (loading && allLogs.length === 0) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
         <ActivityIndicator color={colors.orange} size="large" />
@@ -166,7 +181,7 @@ export default function Records() {
           <View style={styles.spendTop}>
             <View>
               <Text style={styles.spendAmount}>
-                {totalSpent > 0 ? `${totalSpent.toLocaleString()} EGP` : '—'}
+                {totalSpent > 0 ? egp(totalSpent) : '—'}
               </Text>
               <Text style={styles.spendSub}>
                 {t('records.servicesLogged', { count: loggedCount })}
@@ -195,6 +210,26 @@ export default function Records() {
           </View>
         </View>
 
+        {items.length > 0 && (
+          <Button label={t('log.addPast')} onPress={() => setLogOpen(true)} style={styles.addBtn} />
+        )}
+
+        {changed.size > 0 && (
+          <View style={styles.changed}>
+            <Text style={styles.changedTitle}>{t('summary.parts')}</Text>
+            {[...changed.entries()].map(([name, c]) => (
+              <View key={name} style={styles.changedRow}>
+                <PartIcon name={name} size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.changedName}>{displayItemName(name)}</Text>
+                  <Text style={styles.changedLast}>{t('records.lastChanged', { date: formatDate(c.last) })}</Text>
+                </View>
+                <Text style={styles.changedCount}>×{c.count}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* Empty state */}
         {groups.length === 0 && (
           <View style={styles.emptyWrap}>
@@ -221,7 +256,7 @@ export default function Records() {
                       {group.milestone === NO_KM_MILESTONE ? t('records.noKm') : t('records.atKm', { km: group.milestone.toLocaleString('en-US') })}
                     </Text>
                     <Text style={styles.milestoneMeta}>
-                      {group.logs.length} service{group.logs.length !== 1 ? 's' : ''}
+                      {t('records.servicesLogged', { count: group.logs.length })}
                       {' · '}
                       {formatDate(group.latestDate)}
                     </Text>
@@ -230,10 +265,10 @@ export default function Records() {
                 <View style={styles.milestoneRight}>
                   {group.totalCost > 0 && (
                     <Text style={styles.milestoneCost}>
-                      {group.totalCost.toLocaleString()} EGP
+                      {egp(group.totalCost)}
                     </Text>
                   )}
-                  <Text style={styles.chevron}>{isOpen ? '▲' : '▼'}</Text>
+                  <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
                 </View>
               </Pressable>
 
@@ -242,9 +277,10 @@ export default function Records() {
                   {group.logs.map((log) => (
                     <View key={log.id} style={styles.logCard}>
                       <View style={styles.logTop}>
+                        <PartIcon name={log.item_name} size={32} bare />
                         <Text style={styles.logName}>{displayItemName(log.item_name)}</Text>
                         {log.cost_egp != null
-                          ? <Text style={styles.logCost}>{log.cost_egp.toLocaleString()} EGP</Text>
+                          ? <Text style={styles.logCost}>{egp(log.cost_egp)}</Text>
                           : <Text style={styles.logCostNone}>—</Text>
                         }
                       </View>
@@ -278,6 +314,14 @@ export default function Records() {
 
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
+      <LogServiceSheet
+        visible={logOpen}
+        onClose={() => setLogOpen(false)}
+        onSaved={() => { reloadCars(); load(); }}
+        car={activeCar}
+        items={items}
+        via="records"
+      />
     </SafeAreaView>
   );
 }
@@ -327,6 +371,14 @@ const styles = StyleSheet.create({
   pillText:       { ...typography.label, color: colors.textMuted, fontSize: 11 },
   pillTextActive: { color: colors.orange },
 
+  addBtn: { marginHorizontal: spacing.lg, marginBottom: spacing.lg },
+  changed: { marginHorizontal: spacing.lg, marginBottom: spacing.lg, backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, gap: spacing.md },
+  changedTitle: { ...typography.title, color: colors.text, fontSize: 18 },
+  changedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  changedName: { ...typography.body, color: colors.text },
+  changedLast: { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  changedCount: { ...typography.mono, color: colors.orange, fontSize: 16 },
+
   emptyWrap: { paddingTop: spacing.xxl, paddingHorizontal: spacing.lg, alignItems: 'center' },
   empty:     { ...typography.body, color: colors.textMuted, textAlign: 'center' },
   emptySub:  { ...typography.body, color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: spacing.sm, lineHeight: 20 },
@@ -344,9 +396,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     padding: spacing.md,
   },
-  milestoneLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  milestoneLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   milestoneDot:  {
     width: 8, height: 8, borderRadius: 4,
     backgroundColor: colors.orange,
@@ -355,7 +408,6 @@ const styles = StyleSheet.create({
   milestoneMeta: { ...typography.label, color: colors.textMuted, fontSize: 11, marginTop: 2 },
   milestoneRight:{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   milestoneCost: { ...typography.mono, color: colors.orange, fontSize: 13, fontWeight: '700' },
-  chevron:       { color: colors.textMuted, fontSize: 10 },
 
   logList: {
     borderTopWidth: 1,
@@ -369,7 +421,8 @@ const styles = StyleSheet.create({
   logTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: 4,
   },
   logName:          { ...typography.body, color: colors.text, fontWeight: '600', flex: 1, marginRight: spacing.sm },

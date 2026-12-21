@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { colors, radii, spacing, typography } from '../constants/theme';
@@ -29,7 +29,7 @@ export function OnboardingShell({
   hideBack = false,
 }: OnboardingShellProps) {
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.container}>
       {/* Back button row */}
       <View style={styles.topBar}>
         {!hideBack ? (
@@ -42,7 +42,7 @@ export function OnboardingShell({
         </View>
         <Text style={styles.stepCounter}>{step}/{totalSteps}</Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.kav}>
+      <KeyboardAvoidingView behavior="padding" style={styles.kav}>
         <View style={styles.content}>
           <Text style={styles.title}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

@@ -25,7 +25,8 @@ try {
 export type EventName =
   | 'setup_started' | 'car_selected' | 'oil_selected' | 'schedule_viewed' | 'schedule_save_tapped'
   | 'car_saved' | 'profile_completed' | 'paywall_viewed' | 'trial_started' | 'purchase_failed'
-  | 'restore_tapped' | 'km_logged' | 'service_logged' | 'oil_reminder_changed' | 'car_suggested';
+  | 'restore_tapped' | 'km_logged' | 'service_logged' | 'oil_reminder_changed' | 'car_suggested'
+  | 'sign_in_failed' | 'car_scanned';
 
 export function track(event: EventName, props?: Record<string, string | number | boolean | null>) {
   try { client?.capture(event, props ?? undefined); } catch {}

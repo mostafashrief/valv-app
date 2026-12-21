@@ -33,5 +33,6 @@ export interface OnboardingDraft {
   mileageKm?: number;
   transmission?: TransmissionType;
   timingSystem?: TimingSystemType;
+  vin?: string;
   oilRemindKm?: number; // engine-oil reminder km (lib/oil.ts)
 }

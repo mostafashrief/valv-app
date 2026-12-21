@@ -12,13 +12,14 @@
     "or": "or",
     "yes": "Yes",
     "no": "No",
-    "km": "km"
+    "km": "km",
+    "egp": "EGP {{amount}}"
   },
   "auth": {
     "choiceTitle": "Save your schedule.",
-    "choiceSub": "One tap. We'll remind you before every service.",
+    "choiceSub": "Save your car. We'll remind you before every service.",
     "withGoogle": "Continue with Google",
-    "withEmail": "Or use your email",
+    "withEmail": "Use your email",
     "withPhone": "Continue with phone number",
     "signUpTitle": "Create your account.",
     "signUpSub": "Free for {{length}}. Cancel anytime.",
@@ -43,7 +44,11 @@
     "verify": "Verify",
     "resend": "Resend code",
     "withApple": "Continue with Apple",
-    "privacy": "We never sell your data."
+    "privacy": "We never sell your data.",
+    "brandLine": "Every service your car had, and every one it needs next.",
+    "appleFailed": "Apple couldn't finish signing you in. Try once more, or use Google or your email.",
+    "googleFailed": "Google couldn't finish signing you in. Try once more, or use your email.",
+    "wrongPassword": "Wrong email or password. If you joined with Apple or Google, use that button."
   },
   "onboarding": {
     "welcomeHeadline": "Never get caught off guard by your car again.",
@@ -138,7 +143,8 @@
     "scanManual": "Type your kilometers instead.",
     "streak_one": "{{count}} week in a row",
     "streak_other": "{{count}} weeks in a row",
-    "sourceOil": "Your oil setting"
+    "sourceOil": "Your oil setting",
+    "allItems": "Everything we track"
   },
   "history": {
     "title": "Your maintenance history",
@@ -148,7 +154,7 @@
     "emptyCta": "Add your first service",
     "emptySkip": "Skip for now",
     "emptySecondary": "This helps prove maintenance when you sell your car.",
-    "totalSpent": "Total spent: {{amount}} EGP",
+    "totalSpent": "Total spent: EGP {{amount}}",
     "intervalKm": "Every {{km}} km",
     "intervalDays": "Every {{days}} days",
     "noLogsYet": "No services logged yet.",
@@ -169,9 +175,9 @@
     "dueAt": "Due at {{km}} km",
     "carriedTitle": "CARRIED OVER FROM {{km}} KM",
     "carriedSub": "These were due by your last milestone and haven't been logged.",
-    "atKm": "AT {{km}} KM",
-    "nextSub": "{{km}} km away — your next pit stop.",
-    "afterSub": "{{km}} km away — plan ahead.",
+    "atKm": "BY {{km}} KM",
+    "nextSub": "Everything due in the next {{km}} km.",
+    "afterSub": "Due in the next {{km}} km. Plan ahead.",
     "noCar": "No car selected.",
     "currentKm": "current km",
     "nextStop": "next stop",
@@ -208,7 +214,7 @@
     "logService": "+ Log service",
     "logTitle": "Log a service",
     "doneAtKm": "Done at (km)",
-    "doneAtDate": "Date",
+    "doneAtDate": "Date (day / month / year)",
     "cost": "Cost (EGP)",
     "notes": "Notes",
     "odometerPlaceholder": "Kilometers reading",
@@ -225,7 +231,7 @@
     "everyKm": "Every {{km}} km",
     "everyDays_one": "Every {{count}} day",
     "everyDays_other": "Every {{count}} days",
-    "totalSpent": "Total spent: {{amount}} EGP",
+    "totalSpent": "Total spent: EGP {{amount}}",
     "editTitle": "Edit service record",
     "oilChange": "Change reminder",
     "oilRemindTitle": "Remind me every…",
@@ -402,7 +408,8 @@
     "account": "Account",
     "subtitleNoTrial": "Full access to your car's schedule, reminders and history.\nCancel anytime.",
     "ctaNoTrial": "Subscribe",
-    "renewsYearly": "{{price}} a year. Renews yearly until you cancel."
+    "renewsYearly": "{{price}} a year. Renews yearly until you cancel.",
+    "legalNoTrial": "Renews every year unless you cancel at least 24 hours before the renewal date. Manage in iPhone Settings → Apple ID → Subscriptions."
   },
   "errors": {
     "noInternet": "No internet connection",
@@ -491,7 +498,17 @@
     "whichBrand": "Which brand is your car?",
     "addingBrands": "We add brands every month. Suggest yours and we'll put it first.",
     "searchBrands": "Search brands…",
-    "timingHint": "Not sure about timing? Check your owner's manual or ask your mechanic. Getting this wrong means wrong reminders."
+    "timingHint": "Not sure about timing? Check your owner's manual or ask your mechanic. Getting this wrong means wrong reminders.",
+    "suggestNoted": "We've noted {{car}} and we'll add it as soon as we have its schedule.",
+    "suggestCar": "Suggest {{car}}",
+    "suggestNoMatch": "No brand matches \"{{query}}\". It may already be in the app.",
+    "suggestAllIn": "Every brand we know is already in the app.",
+    "ask_brand": "What do you drive?",
+    "ask_model": "Which model?",
+    "ask_year": "Which year?",
+    "ask_km": "How many km is it on?",
+    "typeModel": "Type your model",
+    "typeModelHint": "You'll get a general schedule, marked as an estimate."
   },
   "intro": {
     "pvOil": "Oil & filter change",
@@ -548,7 +565,8 @@
     "continue": "Continue",
     "phoneWhy": "For WhatsApp service reminders and to recover your account. We never share it.",
     "phoneInvalid": "That doesn't look like an Egyptian mobile number (01X XXXX XXXX).",
-    "nextFinish": "Continue"
+    "nextFinish": "Continue",
+    "useCity": "Use \"{{city}}\""
   },
   "records": {
     "label": "RECORDS",
@@ -556,7 +574,7 @@
     "empty": "No services recorded yet.",
     "noKm": "No km recorded",
     "atKm": "{{km}} KM",
-    "emptySub": "Log a service from the Home tab and it shows up here, grouped by milestone.",
+    "emptySub": "Add the services you remember, or log the next one from Home.",
     "service": "Service",
     "servicesLogged_one": "1 service logged",
     "servicesLogged_other": "{{count}} services logged",
@@ -564,7 +582,8 @@
     "periodLastYear": "Last year",
     "periodAll": "All time",
     "kmNotLogged": "km not logged",
-    "groupedUnder": "Part of the {{km}} km service"
+    "groupedUnder": "Part of the {{km}} km service",
+    "lastChanged": "Last: {{date}}"
   },
   "booklet": {
     "photoPermission": "Allow photo access to upload your service booklet."
@@ -580,7 +599,7 @@
     "mileageTitle": "Update your kilometers",
     "mileageBody": "Keeps your maintenance plan accurate. Takes 5 seconds.",
     "trialEndingTitle": "Your free months end in 7 days",
-    "trialEndingBody": "Your Carvalv year starts then (249.99 EGP). Don't want it? Cancel in iPhone Settings → Apple ID → Subscriptions."
+    "trialEndingBody": "Your Carvalv year starts then (EGP 249.99). Don't want it? Cancel in iPhone Settings → Apple ID → Subscriptions."
   },
   "reveal": {
     "kicker": "Your schedule is ready",
@@ -607,7 +626,7 @@
     "doNow_other": "Do these now · {{count}} overdue",
     "inKm": "in {{km}} km",
     "around": "around {{when}}",
-    "lastPaid": "Last time you paid {{amount}} EGP for these",
+    "lastPaid": "Last time you paid EGP {{amount}} for these",
     "logAll": "Log this service",
     "logTitle": "Log this service",
     "logSub_one": "Marks 1 item as done.",
@@ -625,5 +644,44 @@
     "month_other": "{{count}} months",
     "year_one": "1 year",
     "year_other": "{{count}} years"
+  },
+  "log": {
+    "title": "Log a service",
+    "sub": "A past one or today's. Pick everything that was done.",
+    "what": "What was done?",
+    "date": "Date (day / month / year)",
+    "day": "DD",
+    "month": "MM",
+    "year": "YYYY",
+    "kmPlaceholder": "e.g. 40,000",
+    "pickOne": "Pick at least one part or check.",
+    "addPast": "Add a past service",
+    "dateHint": "Not sure of the day or month? Leave them empty."
+  },
+  "summary": {
+    "spent": "Spent in {{year}}",
+    "parts": "Parts changed",
+    "empty": "Add the services you remember. Your spending and every part you changed will show here."
+  },
+  "scan": {
+    "title": "Fill it from your car licence",
+    "sub": "We read the brand, model, year and VIN. The photo isn't saved.",
+    "reading": "Reading your licence…",
+    "takePhoto": "Take photo",
+    "choosePhoto": "Choose photo",
+    "check": "Read from your photo. Check it's right.",
+    "failedTitle": "We couldn't read that",
+    "unreadable": "Try a sharper photo with no glare, or pick your car by hand.",
+    "failed": "Check your internet and try again, or pick your car by hand.",
+    "limit": "That's enough scans for today. Pick your car by hand.",
+    "no_permission": "Allow the camera in iPhone Settings, or choose a photo instead.",
+    "vinTitle": "Scan the VIN",
+    "vinWhere": "It's on your car licence, at the bottom of the windscreen, or inside the driver's door.",
+    "vinLabel": "VIN / chassis number (optional)",
+    "vinPlaceholder": "17 characters",
+    "vinHint": "Handy when you order spare parts.",
+    "vinCount": "{{count}} of 17 characters. Finish it or clear it.",
+    "vinOtherTitle": "Check the brand",
+    "vinOther": "This VIN belongs to a {{maker}}, but you picked {{brand}}."
   }
 }

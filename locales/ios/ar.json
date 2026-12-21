@@ -1,6 +1,6 @@
 {
   "CFBundleDisplayName": "Carvalv",
   "CFBundleName": "Carvalv",
-  "NSCameraUsageDescription": "Carvalv بيستخدم الكاميرا عشان يصوّر عداد الكيلومترات وفواتير الصيانة.",
-  "NSPhotoLibraryUsageDescription": "Carvalv بيستخدم صورك عشان تضيف فواتير الصيانة وكتيّب الصيانة لسجل عربيتك."
+  "NSCameraUsageDescription": "Carvalv بيستخدم الكاميرا عشان يقرا رخصة العربية ورقم الشاسيه والعداد، ويصوّر فواتير الصيانة.",
+  "NSPhotoLibraryUsageDescription": "Carvalv بيستخدم صورك عشان ترفق فواتير الصيانة وكتيّب العربية، وتملا بيانات عربيتك من صورة الرخصة."
 }

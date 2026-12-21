@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import Purchases from 'react-native-purchases';
 import { useRevenueCat } from '../lib/revenue-cat';
 import { useStoreTrial, trialLabel } from '../lib/trial';
+import { yearlyPriceText } from '../lib/price';
 import { colors, radii, spacing, typography } from '../constants/theme';
 import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
@@ -22,14 +23,9 @@ export default function Paywall() {
   const { offering, purchaseYearly, restorePurchases, status, isProActive, appUserId, lastError } = useRevenueCat();
   const [loading, setLoading] = useState(false);
 
-  // Read prices from RevenueCat; fall back to hardcoded EGP values
-  // Everything price-related comes from the App Store product, so it is always
-  // in the shopper's own currency. Hardcoded EGP text sat next to Apple's USD
-  // price in TestFlight ("$4.99 / year · Only 20.83 EGP/month").
-  // One plan only (founder decision 16 Dec): annual; trial length read from the App Store.
+  // One plan only (founder decision 16 Dec): annual. Always EGP on a phone in Egypt (lib/price.ts).
   const yearlyProduct = offering?.annual?.product;
-  const yearlyPrice  = yearlyProduct?.priceString  ?? '249.99 EGP';
-  const yearlyPerMonth = yearlyProduct?.pricePerMonthString ?? '20.83 EGP';
+  const { year: yearlyPrice, month: yearlyPerMonth } = yearlyPriceText(yearlyProduct);
   // Trial length comes from App Store Connect (6 months at launch, 1 month after L+90);
   // no trial is promised to an Apple ID that already used one.
   const { trial } = useStoreTrial(yearlyProduct);
@@ -77,25 +73,26 @@ export default function Paywall() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {isProActive && (
-        <Pressable style={styles.closeBtn} onPress={() => resetTo('/(tabs)')}>
-          <Icon name="x" size={20} color={colors.text} />
-        </Pressable>
-      )}
-      {!isProActive && (
-        // Without a subscription the paywall is a dead end otherwise: this opens
-        // Profile (sign out, delete account, language).
-        <Pressable
-          style={styles.accountBtn}
-          onPress={() => router.push('/(tabs)/profile')}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t('paywall.account')}
-        >
-          <Icon name="user" size={16} color={colors.textMuted} />
-          <Text style={styles.accountText}>{t('paywall.account')}</Text>
-        </Pressable>
-      )}
+      <View style={styles.topBar}>
+        {isProActive ? (
+          <Pressable style={styles.closeBtn} onPress={() => resetTo('/(tabs)')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.back')}>
+            <Icon name="x" size={20} color={colors.text} />
+          </Pressable>
+        ) : (
+          // Without a subscription the paywall is a dead end otherwise: this opens
+          // Profile (sign out, delete account, language).
+          <Pressable
+            style={styles.accountBtn}
+            onPress={() => router.push('/(tabs)/profile')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t('paywall.account')}
+          >
+            <Icon name="user" size={16} color={colors.textMuted} />
+            <Text style={styles.accountText}>{t('paywall.account')}</Text>
+          </Pressable>
+        )}
+      </View>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
 
         {/* Header */}
@@ -126,7 +123,7 @@ export default function Paywall() {
               <View style={styles.planLeft}>
                 <Text style={[styles.planName, styles.planNameActive]}>{t('paywall.yearly')}</Text>
                 <Text style={styles.planPrice}>{t('paywall.perYear', { price: yearlyPrice })}</Text>
-                <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown', { price: yearlyPerMonth })}</Text>
+                {yearlyPerMonth ? <Text style={styles.planPriceMonthly}>{t('paywall.yearlyBreakdown', { price: yearlyPerMonth })}</Text> : null}
               </View>
               <Icon name="check-circle" size={22} color={colors.orange} />
             </View>
@@ -169,7 +166,7 @@ export default function Paywall() {
           </Pressable>
         )}
 
-        <Text style={styles.legal}>{t('paywall.legal')}</Text>
+        <Text style={styles.legal}>{trial ? t('paywall.legal') : t('paywall.legalNoTrial')}</Text>
         {/* Support line: lets us find this account in RevenueCat when someone is stuck. */}
         {!!appUserId && (
           <Text style={styles.diag} selectable>
@@ -196,7 +193,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
 
-  header: { paddingTop: spacing.xl, alignItems: 'center', marginBottom: spacing.xl },
+  topBar: { flexDirection: 'row', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 44, alignItems: 'center' },
+  header: { paddingTop: spacing.md, alignItems: 'center', marginBottom: spacing.xl },
   badgeRow: { marginBottom: spacing.md },
   badge: {
     backgroundColor: colors.orange,
@@ -289,7 +287,6 @@ const styles = StyleSheet.create({
   legalLink: { ...typography.label, color: colors.textMuted, fontSize: 11, textDecorationLine: 'underline' },
   legalDot: { color: colors.textMuted, fontSize: 11 },
   accountBtn: {
-    position: 'absolute', top: spacing.xl, left: spacing.lg, zIndex: 10,
     flexDirection: 'row', alignItems: 'center', gap: 6,
   },
   accountText: { ...typography.label, color: colors.textMuted, fontSize: 13 },
@@ -301,17 +298,15 @@ const styles = StyleSheet.create({
 
   legal: {
     ...typography.label,
-    color: colors.steel,
-    fontSize: 10,
+    color: colors.textMuted,
+    fontSize: 11,
+    textTransform: 'none',
+    letterSpacing: 0,
     textAlign: 'center',
-    lineHeight: 14,
+    lineHeight: 16,
   },
 
   closeBtn: {
-    position: 'absolute',
-    top: spacing.xl,
-    right: spacing.lg,
-    zIndex: 10,
     padding: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radii.pill,

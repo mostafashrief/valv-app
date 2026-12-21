@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { track } from '../lib/analytics';
-import {
-  View, Text, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Platform, Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { displayItemName } from '../lib/itemNames';
-import { parseUserInt, toLatinDigits } from '../lib/numbers';
 import type { MaintenanceItemStatus } from '../lib/maintenance';
 import type { Car } from '../lib/car-context';
-import { Button } from './Button';
+import { LogServiceSheet } from './LogServiceSheet';
+import { PartIcon } from './PartIcon';
 import { colors, radii, spacing, typography } from '../constants/theme';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -26,9 +23,6 @@ export function NextServiceCard({ statuses, car, onChanged }: {
   const [lastCost, setLastCost] = useState<number | null>(null);
   const [kmPerDay, setKmPerDay] = useState<number | null>(null);
   const [logOpen, setLogOpen] = useState(false);
-  const [km, setKm] = useState('');
-  const [cost, setCost] = useState('');
-  const [saving, setSaving] = useState(false);
   const currentKm = car.current_mileage_km;
 
   const { mode, items, nextKm } = useMemo(() => {
@@ -84,43 +78,8 @@ export function NextServiceCard({ statuses, car, onChanged }: {
 
   const eta = nextKm != null && kmPerDay
     ? new Date(Date.now() + ((nextKm - currentKm) / kmPerDay) * 86_400_000)
-        .toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })
+        .toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' })
     : null;
-
-  const openLog = () => { setKm(String(currentKm)); setCost(''); setLogOpen(true); };
-
-  // Logs every item in the card as done at once (that's how a garage visit works).
-  const saveLog = async () => {
-    const doneKm = parseUserInt(km);
-    const total = cost ? parseFloat(toLatinDigits(cost).replace(/[,\s]/g, '')) : null;
-    if (Number.isNaN(doneKm) || doneKm < 0) { Alert.alert(t('home.mileageInvalid')); return; }
-    if (total != null && (Number.isNaN(total) || total < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
-    setSaving(true);
-    const today = new Date().toISOString().split('T')[0];
-    const rows = items.map((s, i) => ({
-      car_id: car.id,
-      item_id: s.item.id,
-      done_at_km: doneKm,
-      done_at: today,
-      // Total goes on the first item; Records sums by service, so the visit total is right.
-      cost_egp: i === 0 ? total : null,
-      notes: null,
-      receipt_url: null,
-    }));
-    const { error: logErr } = await supabase.from('service_logs').insert(rows);
-    if (logErr) { setSaving(false); Alert.alert(t('errors.generic'), logErr.message); return; }
-    const { error: itemErr } = await supabase.from('maintenance_items')
-      .update({ last_done_at_km: doneKm, last_done_at: new Date().toISOString() })
-      .in('id', items.map((s) => s.item.id));
-    if (doneKm > currentKm) {
-      await supabase.from('cars').update({ current_mileage_km: doneKm, mileage_updated_at: new Date().toISOString() }).eq('id', car.id);
-    }
-    setSaving(false);
-    if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
-    track('service_logged', { via: 'next_card', items: items.length, has_cost: total != null });
-    setLogOpen(false);
-    onChanged();
-  };
 
   const overdue = mode === 'overdue';
   const accent = overdue ? colors.overdue : colors.orange;
@@ -139,35 +98,30 @@ export function NextServiceCard({ statuses, car, onChanged }: {
         </>
       )}
       <View style={styles.list}>
-        {items.slice(0, 5).map((s) => (
-          <Pressable key={s.item.id} onPress={() => router.push(`/item/${s.item.id}`)} style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: accent }]} />
-            <Text style={styles.item}>{displayItemName(s.item.name)}</Text>
+        {items.slice(0, 6).map((s) => (
+          <Pressable key={s.item.id} onPress={() => router.push(`/item/${s.item.id}`)} style={[styles.part, items.length === 1 && { width: '100%' }]} accessibilityRole="button">
+            <PartIcon name={s.item.name} size={36} bare />
+            <Text style={styles.item} numberOfLines={2}>{displayItemName(s.item.name)}</Text>
           </Pressable>
         ))}
-        {items.length > 5 && <Text style={styles.sub}>{t('reveal.more', { count: items.length - 5 })}</Text>}
+        {items.length > 6 && <Text style={styles.sub}>{t('reveal.more', { count: items.length - 6 })}</Text>}
       </View>
       {lastCost != null && (
         <Text style={styles.sub}>{t('next.lastPaid', { amount: fmt(Math.round(lastCost)) })}</Text>
       )}
-      <Pressable style={[styles.cta, { backgroundColor: accent }]} onPress={openLog}>
+      <Pressable style={[styles.cta, { backgroundColor: accent }]} onPress={() => setLogOpen(true)} accessibilityRole="button">
         <Text style={styles.ctaText}>{t('next.logAll')}</Text>
       </Pressable>
 
-      <Modal visible={logOpen} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.overlay}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{t('next.logTitle')}</Text>
-            <Text style={styles.sub}>{t('next.logSub', { count: items.length })}</Text>
-            <Text style={styles.fieldLabel}>{t('next.kmLabel')}</Text>
-            <TextInput style={styles.input} value={km} onChangeText={setKm} keyboardType="number-pad" placeholderTextColor={colors.steel} />
-            <Text style={styles.fieldLabel}>{t('next.costLabel')}</Text>
-            <TextInput style={styles.input} value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder={t('next.costPlaceholder')} placeholderTextColor={colors.steel} />
-            <Button label={t('common.save')} onPress={saveLog} loading={saving} />
-            <Button label={t('common.cancel')} variant="ghost" onPress={() => setLogOpen(false)} />
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <LogServiceSheet
+        visible={logOpen}
+        onClose={() => setLogOpen(false)}
+        onSaved={onChanged}
+        car={car}
+        items={statuses.map((s) => ({ id: s.item.id, name: s.item.name }))}
+        preselected={items.map((s) => s.item.id)}
+        via="next_card"
+      />
     </View>
   );
 }
@@ -175,20 +129,17 @@ export function NextServiceCard({ statuses, car, onChanged }: {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg,
-    borderLeftWidth: 4, marginHorizontal: spacing.lg, marginBottom: spacing.md,
+    borderLeftWidth: 4, marginBottom: spacing.md,
   },
   label: { ...typography.label },
   km: { ...typography.title, color: colors.text, fontSize: 32, marginTop: 4 },
   sub: { ...typography.body, color: colors.textMuted, fontSize: 14, marginTop: 2 },
-  list: { marginVertical: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 4 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  item: { ...typography.body, color: colors.text },
+  list: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.sm },
+  part: {
+    width: '48.5%', minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    backgroundColor: colors.background, borderRadius: radii.md, paddingHorizontal: spacing.sm, paddingVertical: 6,
+  },
+  item: { ...typography.body, color: colors.text, fontSize: 13, lineHeight: 17, flex: 1 },
   cta: { marginTop: spacing.md, borderRadius: radii.pill, paddingVertical: 12, alignItems: 'center' },
   ctaText: { ...typography.button, color: colors.engineBlack },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#000a' },
-  sheet: { backgroundColor: colors.background, padding: spacing.lg, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, gap: spacing.sm },
-  sheetTitle: { ...typography.title, color: colors.text, fontSize: 22 },
-  fieldLabel: { ...typography.label, color: colors.textMuted, marginTop: spacing.sm },
-  input: { backgroundColor: colors.surface, color: colors.text, borderRadius: radii.md, padding: spacing.md, fontSize: 18 },
 });

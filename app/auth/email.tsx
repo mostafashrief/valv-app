@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { BackButton } from '../../components/BackButton';
 import { fallbackTrial, trialLabel } from '../../lib/trial';
 import {
-  View, Text, TextInput, Pressable, StyleSheet,
-  KeyboardAvoidingView, Platform, TouchableOpacity,
+  View, Text, TextInput, Pressable, StyleSheet, TouchableOpacity,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
@@ -25,6 +24,7 @@ export default function EmailAuth() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const passwordRef = useRef<TextInput>(null);
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleSubmit = async () => {
@@ -47,13 +47,16 @@ export default function EmailAuth() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <BackButton />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.kav}
-      >
-        <View style={styles.content}>
+    <KeyboardScreen
+      header={<BackButton />}
+      footer={
+        <Button
+          label={mode === 'signup' ? t('auth.signUp') : t('auth.signIn')}
+          onPress={handleSubmit}
+          loading={loading}
+        />
+      }
+    >
           <Text style={styles.title}>
             {mode === 'signup' ? t('auth.signUpTitle') : t('auth.signInTitle')}
           </Text>
@@ -71,11 +74,17 @@ export default function EmailAuth() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoFocus
+              autoCorrect={false}
+              textContentType="emailAddress"
+              autoComplete="email"
               returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
 
             <View style={styles.passwordRow}>
               <TextInput
+                ref={passwordRef}
                 style={styles.passwordInput}
                 placeholder={t('auth.passwordPlaceholder')}
                 placeholderTextColor={colors.textMuted}
@@ -105,24 +114,11 @@ export default function EmailAuth() {
               {mode === 'signup' ? t('auth.switchToSignIn') : t('auth.switchToSignUp')}
             </Text>
           </Pressable>
-        </View>
-
-        <View style={styles.footer}>
-          <Button
-            label={mode === 'signup' ? t('auth.signUp') : t('auth.signIn')}
-            onPress={handleSubmit}
-            loading={loading}
-          />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  kav: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
   title: { ...typography.title, color: colors.text, marginBottom: spacing.xs },
   sub: { ...typography.body, color: colors.textMuted, fontSize: 14, marginBottom: spacing.xl },
 
@@ -160,5 +156,4 @@ const styles = StyleSheet.create({
   error: { ...typography.body, color: colors.overdue, marginTop: spacing.sm, fontSize: 14 },
   switchRow: { marginTop: spacing.lg },
   switchText: { ...typography.body, color: colors.orange, fontSize: 14 },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

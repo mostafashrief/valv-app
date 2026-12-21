@@ -6,6 +6,15 @@ import * as WebBrowser from 'expo-web-browser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { clearPhotoLinks } from './photos';
+import i18n from './i18n';
+import { track } from './analytics';
+
+/** Plain words for the person; the technical reason goes to analytics (no personal data). */
+function friendly(method: string, reason: unknown, message: string): string {
+  console.error(`[auth] ${method} failed:`, reason);
+  track('sign_in_failed', { method, reason: String(reason ?? 'unknown').slice(0, 80) });
+  return message;
+}
 
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
@@ -114,7 +123,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       signIn: async (email, password) => {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        return { error: error?.message ?? null, session: data.session };
+        const wrong = error?.code === 'invalid_credentials';
+        return { error: wrong ? i18n.t('auth.wrongPassword') : error?.message ?? null, session: data.session };
       },
       signInWithApple: async () => {
         try {
@@ -124,12 +134,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               AppleAuthentication.AppleAuthenticationScope.EMAIL,
             ],
           });
-          if (!credential.identityToken) return { error: 'No identity token returned from Apple' };
+          if (!credential.identityToken) return { error: friendly('apple', 'no_token', i18n.t('auth.appleFailed')) };
           const { data, error } = await supabase.auth.signInWithIdToken({
             provider: 'apple',
             token: credential.identityToken,
           });
-          if (error) return { error: error.message };
+          if (error) return { error: friendly('apple', error.code ?? error.message, i18n.t('auth.appleFailed')) };
           // Apple only shares the name on the very first sign-in: store it now.
           const given = credential.fullName?.givenName;
           const family = credential.fullName?.familyName;
@@ -141,21 +151,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { error: null };
         } catch (e: any) {
           if (e.code === 'ERR_REQUEST_CANCELED') return { error: null };
-          return { error: String(e.message ?? e) };
+          return { error: friendly('apple', e.code ?? e.message, i18n.t('auth.appleFailed')) };
         }
       },
       signInWithGoogle: async () => {
-        if (!GOOGLE_IOS_CLIENT_ID) return { error: 'Google Sign In is not configured.' };
+        if (!GOOGLE_IOS_CLIENT_ID) return { error: friendly('google', 'no_client_id', i18n.t('auth.googleFailed')) };
         setGoogleError(null);
         try {
           const result = await promptGoogleAsync();
           if (result.type === 'cancel' || result.type === 'dismiss') return { error: null };
-          if (result.type === 'error') return { error: result.error?.message ?? 'Google sign-in failed' };
+          if (result.type === 'error') return { error: friendly('google', result.error?.message, i18n.t('auth.googleFailed')) };
           // Success: the googleResponse effect above exchanges the token with Supabase.
           setGoogleLoading(true);
           return { error: null };
         } catch (e: any) {
-          return { error: String(e.message ?? e) };
+          return { error: friendly('google', e.code ?? e.message, i18n.t('auth.googleFailed')) };
         }
       },
       signInWithPhone: async (e164Phone) => {

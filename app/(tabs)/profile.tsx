@@ -17,7 +17,7 @@ import { Icon } from '../../components/Icon';
 function calcCompletion(profile: any): number {
   if (!profile) return 20; // just account, no quiz done yet
   // Only count fields the quiz actually collects
-  const fields = ['first_name', 'last_name', 'age', 'city', 'has_service_records', 'mileage_reminder_frequency'];
+  const fields = ['first_name', 'phone', 'city', 'last_name', 'age', 'gender'];
   const filled = fields.filter((f) => profile[f] != null).length;
   return Math.round(20 + (filled / fields.length) * 80);
 }
@@ -43,6 +43,14 @@ export default function Profile() {
     : email
       ? `${email}${provider === 'google' ? ' · Google' : provider === 'apple' ? ' · Apple' : ''}`
       : '—';
+
+  // Separate from the car list on purpose: a problem here must never hide someone's cars.
+  const [vins, setVins] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!session?.user) return;
+    supabase.from('cars').select('id, vin').eq('user_id', session.user.id)
+      .then(({ data }) => setVins(Object.fromEntries((data ?? []).filter((c: any) => c.vin).map((c: any) => [c.id, c.vin]))));
+  }, [session?.user, cars]);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -183,7 +191,8 @@ export default function Profile() {
             >
               <View style={styles.carInfo}>
                 <Text style={styles.carName}>{car.brand} {car.model}</Text>
-                <Text style={styles.carMeta}>{car.year} · {car.current_mileage_km.toLocaleString()} {t('common.km')}</Text>
+                <Text style={styles.carMeta}>{car.year} · {car.current_mileage_km.toLocaleString('en-US')} {t('common.km')}</Text>
+                {vins[car.id] ? <Text style={styles.carMeta} selectable>VIN {vins[car.id]}</Text> : null}
               </View>
               <View style={styles.carActions}>
                 {isActive && (

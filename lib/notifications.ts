@@ -93,6 +93,7 @@ export async function scheduleMaintenceNotifications(
   items: MaintenanceItem[],
   currentKm: number,
 ) {
+  if (Platform.OS === 'web') return; // browser preview only: no phone notifications there
   // Cancel existing maintenance notifications before rescheduling
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const n of scheduled) {

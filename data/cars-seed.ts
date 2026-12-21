@@ -1,4 +1,5 @@
 import { EXTRA_BRANDS, EXTRA_YEAR_RANGES } from './cars-seed-extra';
+import { ESTIMATED_BRANDS, ESTIMATED_YEAR_RANGES } from './estimated-schedules';
 
 export interface CarBrandSeed {
   brand: string;
@@ -17,6 +18,7 @@ export interface ModelYearRange {
 //   'official_dealer'      Egyptian/Middle-East official document  -> "<Brand> official"
 //   'manufacturer_manual'  owner's manual, same engine, other market -> "Based on <Brand> manual"
 //   'estimated'            sourced estimate (sibling engine / service data) -> "Estimate"
+// Brands without a schedule live in estimated-schedules.ts (general schedule, all "Estimate").
 // Never add a model here without its schedule rows (with sources in notes / source_url).
 // Research + sources: 02_Product/Schedules-Research/ in the Carvalv workspace.
 const BASE_BRANDS: CarBrandSeed[] = [
@@ -189,7 +191,7 @@ function mergeBrands(base: CarBrandSeed[], extra: CarBrandSeed[]): CarBrandSeed[
   return out.sort((a, b) => a.brand.localeCompare(b.brand));
 }
 
-export const CAR_BRANDS_SEED: CarBrandSeed[] = mergeBrands(BASE_BRANDS, EXTRA_BRANDS);
+export const CAR_BRANDS_SEED: CarBrandSeed[] = mergeBrands(mergeBrands(BASE_BRANDS, EXTRA_BRANDS), ESTIMATED_BRANDS);
 // One range per model: older generations researched in Dec 2026 share the model name
 // (Elantra 2007+ = HD/MD/AD/CN7); each schedule row keeps its own year bounds.
 function mergeRanges(all: ModelYearRange[]): ModelYearRange[] {
@@ -202,7 +204,7 @@ function mergeRanges(all: ModelYearRange[]): ModelYearRange[] {
   }
   return out;
 }
-export const MODEL_YEAR_RANGES: ModelYearRange[] = mergeRanges([...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES]);
+export const MODEL_YEAR_RANGES: ModelYearRange[] = mergeRanges([...BASE_YEAR_RANGES, ...EXTRA_YEAR_RANGES, ...ESTIMATED_YEAR_RANGES]);
 
 // Older / budget models often sold MANUAL in Egypt: only these get the one
 // "Automatic or manual?" question in setup (founder decision 18 Dec: target users

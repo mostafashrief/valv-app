@@ -44,6 +44,7 @@ const AR: Record<string, string> = {
   'coolant pump drive belt': 'سير طرمبة المية',
   'timing belt': 'سير الكاتينة (التايمنج)',
   'timing belt (toothed belt)': 'سير الكاتينة (التايمنج)',
+  'timing belt or chain check': 'فحص سير أو جنزير الكاتينة',
   'timing belt relay bearing': 'رولمان سير الكاتينة',
   'timing belt tensioner': 'شداد سير الكاتينة',
   'battery': 'البطارية',

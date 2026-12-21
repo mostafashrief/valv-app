@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { modelFilter } from './model-names';
 import type { TransmissionType, TimingSystemType } from '../types/car';
 
 /**
@@ -22,7 +23,7 @@ export async function inferEngineConfig(
     .from('maintenance_schedules')
     .select('name, year_from, year_to')
     .eq('brand', brand)
-    .eq('model', model);
+    .or(modelFilter(model));
   // Generations share a model name (Elantra HD/MD/AD/CN7): only this car's years count.
   const data = (rows ?? []).filter((r: any) =>
     year == null || ((r.year_from == null || r.year_from <= year) && (r.year_to == null || r.year_to >= year)));

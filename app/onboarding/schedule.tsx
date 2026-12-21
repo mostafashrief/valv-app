@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon';
 import { useAuth } from '../../lib/auth-context';
 import { useCar } from '../../lib/car-context';
 import { useOnboarding } from '../../lib/onboarding-context';
+import { PartIcon } from '../../components/PartIcon';
 import { displayItemName } from '../../lib/itemNames';
 import {
   buildSchedule, itemsAtLastService, lastServiceKm, nextService, savePendingCar, setPendingCar,
@@ -70,7 +71,7 @@ export default function ScheduleReveal() {
     setSaveError(null);
     await setPendingCar({
       brand: draft.brand, model: draft.model, year: draft.year, mileageKm: km,
-      transmission: draft.transmission, timingSystem: draft.timingSystem,
+      transmission: draft.transmission, timingSystem: draft.timingSystem, vin: draft.vin,
       items, notDone,
     });
     track('schedule_save_tapped', { signed_in: !!session?.user, unticked: notDone.length });
@@ -121,7 +122,7 @@ export default function ScheduleReveal() {
             <Text style={styles.nextIn}>{t('reveal.inKm', { km: fmt(next.km - km) })}</Text>
             {next.items.slice(0, 6).map((i) => (
               <View key={i.name} style={styles.nextRow}>
-                <Icon name="tool" size={14} color={colors.textMuted} />
+                <PartIcon name={i.name} size={32} bare />
                 <Text style={styles.nextItem}>{displayItemName(i.name)}</Text>
               </View>
             ))}

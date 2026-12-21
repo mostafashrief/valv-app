@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 import { OIL_DEFAULT_REMIND_KM, OIL_SOURCE, gradeForUnsure, isEngineOilItem } from './oil';
 import { requestNotificationPermission, scheduleMileageReminder } from './notifications';
+import { modelFilter } from './model-names';
+import { estimatedSchedule } from '../data/estimated-schedules';
 import type { OnboardingDraft } from '../types/car';
 
 // Value-first setup (Launch-Plan-v2 part B): the schedule is built BEFORE sign-in
@@ -47,6 +49,7 @@ export interface PendingCar {
   mileageKm: number;
   transmission?: string;
   timingSystem?: string;
+  vin?: string;
   items: ScheduleItem[];
   /** Item names the user says were NOT done at their last service (become overdue). */
   notDone: string[];
@@ -85,17 +88,21 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
     .from('maintenance_schedules')
     .select('*')
     .eq('brand', draft.brand)
-    .or(`model.eq.${draft.model},model.is.null`)
+    .or(`${modelFilter(draft.model)},model.is.null`)
     .or('engine_type.eq.petrol,engine_type.is.null');
   if (error) throw error;
 
   const km = draft.mileageKm ?? 0;
   const oilKm = draft.oilRemindKm ?? OIL_DEFAULT_REMIND_KM[gradeForUnsure(km)];
   const seen = new Set<string>();
-  return (data ?? [])
-    .filter((s: any) =>
+  // No schedule for this car yet: a general one, every item labelled "Estimate".
+  const sourced = (data ?? []).filter((s: any) =>
       (s.year_from == null || s.year_from <= draft.year!) &&
-      (s.year_to   == null || s.year_to   >= draft.year!))
+      (s.year_to   == null || s.year_to   >= draft.year!));
+  const rows: any[] = sourced.length
+    ? sourced
+    : estimatedSchedule(draft.brand).map((r) => ({ ...r, data_source: 'estimated' }));
+  return rows
     .filter((s: any) => keepForCar(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'))
     .filter((s: any) => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .map((s: any) => {
@@ -143,11 +150,20 @@ export async function getPendingCar(): Promise<PendingCar | null> {
 }
 
 /** Creates the car + its items for this user, then clears the pending car. */
-export async function savePendingCar(userId: string): Promise<{ carId: string } | { error: string }> {
+type SaveResult = { carId: string } | { error: string };
+let saving: Promise<SaveResult> | null = null;
+
+/** Two screens can ask for this at once after sign-in: they share one save, so one car. */
+export function savePendingCar(userId: string): Promise<SaveResult> {
+  saving ??= doSavePendingCar(userId).finally(() => { saving = null; });
+  return saving;
+}
+
+async function doSavePendingCar(userId: string): Promise<SaveResult> {
   const p = await getPendingCar();
   if (!p) return { error: 'no pending car' };
 
-  const { data: car, error: carErr } = await supabase
+  const insertCar = (vin?: string) => supabase
     .from('cars')
     .insert({
       user_id: userId,
@@ -157,9 +173,13 @@ export async function savePendingCar(userId: string): Promise<{ carId: string } 
       current_mileage_km: p.mileageKm,
       transmission: p.transmission ?? null,
       timing_system: p.timingSystem ?? null,
+      ...(vin ? { vin } : {}),
     })
     .select()
     .single();
+  let { data: car, error: carErr } = await insertCar(p.vin);
+  // The VIN is a nice-to-have: never lose the car over it.
+  if (carErr && p.vin) ({ data: car, error: carErr } = await insertCar());
   if (carErr || !car) return { error: carErr?.message ?? 'car insert failed' };
   // The car they just set up is the one they want to see.
   await AsyncStorage.setItem('active_car_id', car.id);
@@ -183,7 +203,11 @@ export async function savePendingCar(userId: string): Promise<{ carId: string } 
   });
   if (rows.length) {
     const { error: itemsErr } = await supabase.from('maintenance_items').insert(rows);
-    if (itemsErr) return { error: itemsErr.message };
+    if (itemsErr) {
+      // Take back the half-saved car, so "Try again" doesn't leave two.
+      await supabase.from('cars').delete().eq('id', car.id);
+      return { error: itemsErr.message };
+    }
   }
   await setPendingCar(null);
   // Reminders make sense now: they've just seen their schedule.

@@ -7,6 +7,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { KeyboardScreen } from '../../components/KeyboardScreen';
+import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
@@ -87,14 +89,12 @@ export default function SuggestStep() {
   if (done) {
     return (
       <SafeAreaView style={styles.container}>
+        <BackButton />
         <View style={styles.content}>
-          <Pressable onPress={() => router.back()} style={styles.back}>
-            <Text style={styles.backText}>{t('setup.back')}</Text>
-          </Pressable>
           <View style={styles.successBox}>
             <Text style={styles.successTitle}>{t('setup.suggestThanks')}</Text>
             <Text style={styles.successSub}>
-              We've noted {selected}. We'll add it as soon as we have the official dealer schedule.
+              {t('setup.suggestNoted', { car: selected })}
             </Text>
           </View>
         </View>
@@ -106,11 +106,14 @@ export default function SuggestStep() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardScreen
+      scroll={false}
+      header={<BackButton />}
+      footer={selected ? (
+        <Button label={t('setup.suggestCar', { car: selected })} onPress={handleSend} disabled={saving} loading={saving} />
+      ) : undefined}
+    >
       <View style={styles.topSection}>
-        <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>{t('setup.back')}</Text>
-        </Pressable>
         <Text style={styles.label}>{t('setup.notListed')}</Text>
         <Text style={styles.title}>{t('setup.whichBrand')}</Text>
         <Text style={styles.sub}>
@@ -139,8 +142,8 @@ export default function SuggestStep() {
           ListEmptyComponent={
             <Text style={styles.noResults}>
               {query.trim()
-                ? `"${query}" not in our list — it may already be supported or not yet catalogued.`
-                : 'All world brands are already in the app.'}
+                ? t('setup.suggestNoMatch', { query: query.trim() })
+                : t('setup.suggestAllIn')}
             </Text>
           }
           renderItem={({ item }) => {
@@ -159,26 +162,13 @@ export default function SuggestStep() {
           }}
         />
       )}
-
-      {selected && (
-        <View style={styles.footer}>
-          <Button
-            label={saving ? 'Sending…' : `Suggest ${selected}`}
-            onPress={handleSend}
-            disabled={saving}
-            loading={saving}
-          />
-        </View>
-      )}
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   topSection: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  back: { marginBottom: spacing.lg },
-  backText: { ...typography.body, color: colors.textMuted },
   label: { ...typography.label, color: colors.orange, marginBottom: spacing.sm },
   title: { ...typography.title, color: colors.text, marginBottom: spacing.sm },
   sub: { ...typography.body, color: colors.textMuted, marginBottom: spacing.lg, lineHeight: 20 },

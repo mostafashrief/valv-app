@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable,
-  ActivityIndicator, Modal, TextInput, KeyboardAvoidingView, Platform, Alert, Image,
+  ActivityIndicator, TextInput, Alert, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,7 +13,11 @@ import { supabase } from '../../lib/supabase';
 import { temporaryPhotoUrl } from '../../lib/photos';
 import { useCar } from '../../lib/car-context';
 import { useAuth } from '../../lib/auth-context';
+import { KeyboardSheet } from '../../components/KeyboardScreen';
+import { LogServiceSheet } from '../../components/LogServiceSheet';
 import { NextServiceCard } from '../../components/NextServiceCard';
+import { PartIcon } from '../../components/PartIcon';
+import { YearSummaryCard } from '../../components/YearSummaryCard';
 import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../../lib/maintenance';
 import { scheduleMaintenceNotifications } from '../../lib/notifications';
 import { parseUserInt } from '../../lib/numbers';
@@ -47,11 +51,10 @@ function sourceBadge(source: string, t: (k: string, o?: any) => string): { label
   return null;
 }
 
-function ItemCard({ s, onPress, statusLabel, tapLabel }: {
+function ItemCard({ s, onPress, statusLabel }: {
   s: MaintenanceItemStatus;
   onPress: () => void;
   statusLabel: string;
-  tapLabel: string;
 }) {
   const { t } = useTranslation();
   const accent = STATUS_COLOR[s.status];
@@ -67,25 +70,19 @@ function ItemCard({ s, onPress, statusLabel, tapLabel }: {
       ]}
       onPress={onPress}
     >
-      <View style={styles.cardTop}>
-        <View style={[styles.actionTag, { borderColor: actionColor + '66', backgroundColor: actionColor + (isInspect ? '1A' : '14') }]}>
-          <Text style={[styles.actionTagText, { color: actionColor }]}>
-            {isInspect ? t('home.actionInspect') : t('home.actionReplace')}
-          </Text>
-        </View>
-        <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{displayItemName(s.item.name)}</Text>
-        <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
-          <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
-        </View>
-      </View>
-      <Text style={styles.cardLine}>{s.overdueLine}</Text>
-      <View style={styles.cardBottom}>
-        {src && (
-          <View style={[styles.sourceBadge, { backgroundColor: src.color + '22' }]}>
-            <Text style={[styles.sourceBadgeText, { color: src.color }]}>{src.label}</Text>
+      <PartIcon name={s.item.name} />
+      <View style={styles.cardBody}>
+        <View style={styles.cardTop}>
+          <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{displayItemName(s.item.name)}</Text>
+          <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
+            <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
           </View>
-        )}
-        <Text style={styles.tapHint}>{tapLabel}</Text>
+        </View>
+        <Text style={styles.cardLine}>{s.overdueLine}</Text>
+        <Text style={styles.cardMeta}>
+          <Text style={{ color: actionColor }}>{isInspect ? t('home.actionInspect') : t('home.actionReplace')}</Text>
+          {src ? `  ·  ${src.label}` : ''}
+        </Text>
       </View>
     </Pressable>
   );
@@ -117,6 +114,7 @@ export default function Home() {
   // Streak
   const [streak, setStreak] = useState(0);
 
+  const [pastOpen, setPastOpen] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [newItemKm, setNewItemKm] = useState('');
@@ -313,7 +311,7 @@ export default function Home() {
 
   const overdueCount = statuses.filter((s) => s.status === 'overdue').length;
   const dueSoonCount = statuses.filter((s) => s.status === 'dueSoon').length;
-  const isEstimated = statuses.length > 0 && statuses.every((s) => s.item.source === 'estimated');
+  const isEstimated = statuses.length > 0 && statuses.every((s) => s.item.source === 'estimated' || s.item.source === 'oil');
 
   if (!activeCar && !loading) {
     return (
@@ -342,18 +340,9 @@ export default function Home() {
         </Pressable>
       </View>
 
-      {isEstimated && (
-        <Pressable style={styles.estimatedBanner} onPress={() => router.push('/item/upload-booklet')}>
-          <Text style={styles.estimatedBannerText}>{t('home.estimatedBanner')}</Text>
-        </Pressable>
-      )}
-
       {error && <Text style={[styles.chipText, { color: colors.overdue, marginHorizontal: spacing.lg }]}>{error}</Text>}
-      {!loading && activeCar && statuses.length > 0 && (
-        <NextServiceCard statuses={statuses} car={activeCar} onChanged={() => { reloadCars(); refresh(); }} />
-      )}
 
-      {loading ? (
+      {loading && statuses.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.orange} size="large" />
         </View>
@@ -366,13 +355,24 @@ export default function Home() {
               s={s}
               onPress={() => router.push(`/item/${s.item.id}`)}
               statusLabel={STATUS_LABEL[s.status]}
-              tapLabel={t('home.tapToLog')}
             />
           )}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
           onRefresh={refresh}
           refreshing={loading}
+          ListHeaderComponent={activeCar && statuses.length > 0 ? (
+            <>
+              <NextServiceCard statuses={statuses} car={activeCar} onChanged={() => { reloadCars(); refresh(); }} />
+              <YearSummaryCard car={activeCar} onLogPast={() => setPastOpen(true)} />
+              {isEstimated && (
+                <Pressable style={styles.estimatedBanner} onPress={() => router.push('/item/upload-booklet')}>
+                  <Text style={styles.estimatedBannerText}>{t('home.estimatedBanner')}</Text>
+                </Pressable>
+              )}
+              <Text style={styles.listTitle}>{t('home.allItems')}</Text>
+            </>
+          ) : null}
           ListFooterComponent={
             <Pressable style={styles.addItemBtn} onPress={() => setAddVisible(true)}>
               <Text style={styles.addItemText}>{t('home.addCustomItem')}</Text>
@@ -381,15 +381,34 @@ export default function Home() {
         />
       )}
 
-      {/* Log km modal */}
-      <Modal visible={logVisible} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.overlay}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{t('home.updateMileageTitle')}</Text>
-            <Text style={styles.sheetSub}>
-              {t('home.updateMileageCurrent', { mileage: activeCar?.current_mileage_km.toLocaleString() })}
-            </Text>
+      {activeCar && (
+        <LogServiceSheet
+          visible={pastOpen}
+          onClose={() => setPastOpen(false)}
+          onSaved={() => { reloadCars(); refresh(); }}
+          car={activeCar}
+          items={statuses.map((s) => ({ id: s.item.id, name: s.item.name }))}
+          via="home"
+        />
+      )}
 
+      {/* Log km modal */}
+      <KeyboardSheet
+        visible={logVisible}
+        onClose={() => setLogVisible(false)}
+        title={t('home.updateMileageTitle')}
+        subtitle={t('home.updateMileageCurrent', { mileage: activeCar?.current_mileage_km.toLocaleString() })}
+        footer={
+          <>
+              <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
+                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable style={styles.saveBtn} onPress={saveKm} disabled={saving || scanning}>
+                <Text style={styles.saveText}>{saving ? t('common.loading') : t('home.updateMileageSave')}</Text>
+              </Pressable>
+          </>
+        }
+      >
             {/* Scan button */}
             <Pressable style={styles.scanBtn} onPress={scanOdometer} disabled={scanning}>
               {scannedPreview ? (
@@ -409,25 +428,25 @@ export default function Home() {
               placeholder={t('home.updateMileagePlaceholder')}
               placeholderTextColor={colors.steel}
             />
-            <View style={styles.actions}>
-              <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
-                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable style={styles.saveBtn} onPress={saveKm} disabled={saving || scanning}>
-                <Text style={styles.saveText}>{saving ? t('common.loading') : t('home.updateMileageSave')}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </KeyboardSheet>
 
       {/* Add custom item modal */}
-      <Modal visible={addVisible} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.overlay}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{t('home.addCustomTitle')}</Text>
-            <Text style={styles.sheetSub}>{t('home.addCustomSubtitle')}</Text>
-
+      <KeyboardSheet
+        visible={addVisible}
+        onClose={() => setAddVisible(false)}
+        title={t('home.addCustomTitle')}
+        subtitle={t('home.addCustomSubtitle')}
+        footer={
+          <>
+              <Pressable style={styles.cancelBtn} onPress={() => setAddVisible(false)}>
+                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable style={styles.saveBtn} onPress={saveCustomItem} disabled={saving}>
+                <Text style={styles.saveText}>{saving ? t('common.loading') : t('home.addCustomCta')}</Text>
+              </Pressable>
+          </>
+        }
+      >
             <Text style={styles.fieldLabel}>{t('home.addCustomName')}</Text>
             <TextInput
               style={styles.fieldInput}
@@ -455,17 +474,7 @@ export default function Home() {
               placeholder={t('home.addCustomDaysPlaceholder')}
               placeholderTextColor={colors.steel}
             />
-            <View style={styles.actions}>
-              <Pressable style={styles.cancelBtn} onPress={() => setAddVisible(false)}>
-                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable style={styles.saveBtn} onPress={saveCustomItem} disabled={saving}>
-                <Text style={styles.saveText}>{saving ? t('common.loading') : t('home.addCustomCta')}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      </KeyboardSheet>
     </SafeAreaView>
   );
 }
@@ -497,42 +506,25 @@ const styles = StyleSheet.create({
   chipText: { ...typography.label, fontSize: 12 },
   allClear: { ...typography.body, color: colors.healthy, fontWeight: '600' },
 
+  listTitle: { ...typography.title, color: colors.text, fontSize: 20, marginBottom: spacing.md },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   card: {
     backgroundColor: colors.surface, borderRadius: radii.md,
     borderLeftWidth: 4, padding: spacing.md, marginBottom: spacing.sm,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
   },
   // Checks sit one step back: darker surface, lighter name weight.
   cardInspect: { backgroundColor: '#22221F' },
   cardNameInspect: { fontWeight: '500' },
-  actionTag: {
-    borderWidth: 1, borderRadius: radii.sm,
-    paddingVertical: 2, paddingHorizontal: 6, marginRight: spacing.sm,
-  },
-  actionTagText: { ...typography.label, fontSize: 10, letterSpacing: 0.4 },
+  cardBody: { flex: 1 },
+  cardMeta: { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: 4 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardName: { ...typography.body, color: colors.text, fontWeight: '600', flex: 1 },
   badge: { borderRadius: radii.pill, paddingVertical: 2, paddingHorizontal: spacing.sm, marginLeft: spacing.sm },
   badgeText: { ...typography.label, fontSize: 10 },
   cardLine: { ...typography.body, color: colors.textMuted, marginTop: 4 },
-  cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  estimated: { ...typography.label, color: colors.steel, fontSize: 9 },
-  sourceBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  sourceBadgeText: {
-    fontSize: 9,
-    fontWeight: '600',
-    letterSpacing: 0.3,
-  },
-  tapHint: { ...typography.label, color: colors.orange, fontSize: 10, marginLeft: 'auto' },
-
   estimatedBanner: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radii.md,
     borderLeftWidth: 3,
@@ -545,13 +537,6 @@ const styles = StyleSheet.create({
   addItemBtn: { alignItems: 'center', paddingVertical: spacing.lg },
   addItemText: { ...typography.body, color: colors.textMuted },
 
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: {
-    backgroundColor: colors.carbon, borderTopLeftRadius: 20,
-    borderTopRightRadius: 20, padding: spacing.lg, paddingBottom: 40,
-  },
-  sheetTitle: { ...typography.title, color: colors.text, fontSize: 20, marginBottom: 6 },
-  sheetSub: { ...typography.body, color: colors.textMuted, marginBottom: spacing.lg },
   fieldLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
   fieldInput: {
     ...typography.body, color: colors.text,
@@ -571,7 +556,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2, borderBottomColor: colors.orange,
     paddingVertical: spacing.sm, marginBottom: spacing.lg,
   },
-  actions: { flexDirection: 'row', gap: spacing.sm },
   cancelBtn: {
     flex: 1, borderWidth: 1, borderColor: colors.border,
     borderRadius: radii.pill, paddingVertical: spacing.md, alignItems: 'center',

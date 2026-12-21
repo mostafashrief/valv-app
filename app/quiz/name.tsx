@@ -3,12 +3,11 @@ import { resetTo } from '../../lib/nav';
 import { track } from '../../lib/analytics';
 import { isValidEgyptMobile, toE164 } from '../../lib/phone';
 import { useTranslation } from 'react-i18next';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet, Pressable,
-  KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { router, useLocalSearchParams } from 'expo-router';
 import { type Gender, type AcquisitionSource } from '../../lib/quiz-context';
 import { useAuth } from '../../lib/auth-context';
@@ -117,6 +116,8 @@ function ChipRow<T extends string>({
 function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) => void }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState(value);
+  // Filled in from the saved profile after the first render.
+  useEffect(() => { if (value) setQuery(value); }, [value]);
   const [open, setOpen] = useState(false);
 
   const filtered = query.trim()
@@ -125,7 +126,7 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{t('intro.city')}</Text>
+      <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>{t('intro.city')}</Text></View>
       <TextInput
         style={styles.input}
         value={query}
@@ -151,7 +152,7 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
               style={styles.cityOption}
               onPress={() => { onSelect(query.trim()); setOpen(false); }}
             >
-              <Text style={styles.cityOptionText}>Use "{query.trim()}"</Text>
+              <Text style={styles.cityOptionText}>{t('intro.useCity', { city: query.trim() })}</Text>
             </Pressable>
           )}
         </View>
@@ -174,6 +175,23 @@ export default function QuizName() {
   const [phone,             setPhone]             = useState('');
   const [gender,            setGender]            = useState<Gender | undefined>();
   const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | undefined>();
+
+  // "Finish your profile" from Profile: show what we already have instead of an empty form.
+  useEffect(() => {
+    if (from !== 'profile' || !session?.user) return;
+    supabase.from('profiles').select('first_name, last_name, age, city, phone, gender, acquisition_source')
+      .eq('user_id', session.user.id).maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        setFirstName((v) => v || (data.first_name ?? ''));
+        setLastName((v) => v || (data.last_name ?? ''));
+        setAge((v) => v || (data.age != null ? String(data.age) : ''));
+        setCity((v) => v || (data.city ?? ''));
+        setPhone((v) => v || (data.phone ?? '').replace(/^\+20/, '0'));
+        setGender((v) => v ?? data.gender ?? undefined);
+        setAcquisitionSource((v) => v ?? data.acquisition_source ?? undefined);
+      });
+  }, [from, session?.user?.id]);
 
   const ageNum = parseUserInt(age);
   const phoneLocal = toLatinDigits(phone);
@@ -213,17 +231,20 @@ export default function QuizName() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {from === 'profile' && <BackButton />}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.kav}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+    <KeyboardScreen
+      header={from === 'profile' ? <BackButton /> : undefined}
+      footer={
+        <>
+          {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
+          <Button
+            label={isValid ? t('intro.nextFinish') : t('intro.fillRequired')}
+            onPress={handleNext}
+            disabled={!isValid}
+            loading={saving}
+          />
+        </>
+      }
+    >
           <Text style={styles.title}>{t('intro.nameTitle')}</Text>
           <Text style={styles.sub}>{t('intro.nameSub')}</Text>
 
@@ -287,27 +308,12 @@ export default function QuizName() {
               optional
             />
           </View>
-
-          <View style={styles.footer}>
-            <Button
-              label={isValid ? t('intro.nextFinish') : t('intro.fillRequired')}
-              onPress={handleNext}
-              disabled={!isValid}
-              loading={saving}
-            />
-            {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
   saveError:  { ...typography.body, color: colors.overdue, marginTop: 8, textAlign: 'center' },
-  container:  { flex: 1, backgroundColor: colors.background },
-  kav:        { flex: 1 },
-  scroll:     { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   step:       { ...typography.label, color: colors.orange, marginBottom: spacing.sm },
   title:      { ...typography.title, color: colors.text, fontSize: 26, marginBottom: 6 },
   sub:        { ...typography.body, color: colors.textMuted, fontSize: 14, marginBottom: spacing.lg, lineHeight: 20 },
@@ -383,5 +389,4 @@ const styles = StyleSheet.create({
   },
   cityOptionText: { ...typography.body, color: colors.text, fontSize: 15 },
 
-  footer: { marginTop: spacing.sm },
 });

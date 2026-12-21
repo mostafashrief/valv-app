@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
-  Modal, TextInput, KeyboardAvoidingView, Platform, Alert, ScrollView, Image,
+  TextInput, Alert, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +12,9 @@ import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { temporaryPhotoUrl } from '../../lib/photos';
+import { KeyboardSheet } from '../../components/KeyboardScreen';
+import { DateFields, EMPTY_DATE, formatDate, isoToParts, toIsoDate, type DateParts } from '../../components/DateFields';
+import { PartIcon } from '../../components/PartIcon';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
 import { calcItemStatus } from '../../lib/maintenance';
@@ -34,7 +37,6 @@ const STATUS_LABEL_KEY: Record<MaintenanceStatus, string> = {
   dueSoon: 'home.statusDueSoon',
   healthy: 'home.statusOk',
 };
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface ServiceLog {
   id: string;
@@ -59,7 +61,7 @@ export default function ItemDetail() {
   const [logVisible, setLogVisible] = useState(false);
   const [editingLogId, setEditingLogId] = useState<string | null>(null);
   const [doneAtKm, setDoneAtKm] = useState('');
-  const [doneAtDate, setDoneAtDate] = useState('');
+  const [doneAtDate, setDoneAtDate] = useState<DateParts>(EMPTY_DATE);
   const [costEgp, setCostEgp] = useState('');
   const [notes, setNotes] = useState('');
   const [receiptUri, setReceiptUri] = useState<string | null>(null);   // photo just picked, on this phone
@@ -97,7 +99,7 @@ export default function ItemDetail() {
   const openLog = (existing?: ServiceLog) => {
     setEditingLogId(existing?.id ?? null);
     setDoneAtKm(existing?.done_at_km != null ? String(existing.done_at_km) : String(activeCar?.current_mileage_km ?? ''));
-    setDoneAtDate(existing ? existing.done_at.split('T')[0] : new Date().toISOString().split('T')[0]);
+    setDoneAtDate(isoToParts(existing ? existing.done_at.split('T')[0] : new Date().toISOString().split('T')[0]));
     setCostEgp(existing?.cost_egp != null ? String(existing.cost_egp) : '');
     setNotes(existing?.notes ?? '');
     setReceiptUri(null);
@@ -156,7 +158,7 @@ export default function ItemDetail() {
       if (res.ok) {
         const parsed = await res.json();
         if (parsed.done_at_km) setDoneAtKm(String(parsed.done_at_km));
-        if (parsed.done_at_date) setDoneAtDate(parsed.done_at_date);
+        if (parsed.done_at_date) setDoneAtDate(isoToParts(parsed.done_at_date));
         if (parsed.cost_egp) setCostEgp(String(parsed.cost_egp));
         if (parsed.notes) setNotes(parsed.notes);
       }
@@ -177,9 +179,8 @@ export default function ItemDetail() {
     if (km !== null && isNaN(km)) { Alert.alert(t('home.mileageInvalid')); return; }
     if (cost !== null && (isNaN(cost) || cost < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
 
-    const logDate = toLatinDigits(doneAtDate.trim()) || new Date().toISOString().split('T')[0];
-    // An invalid date made `new Date(...).toISOString()` throw and the save crash.
-    if (!DATE_RE.test(logDate) || isNaN(new Date(logDate).getTime())) {
+    const logDate = toIsoDate(doneAtDate);
+    if (!logDate) {
       Alert.alert(t('itemDetail.invalidDate'));
       return;
     }
@@ -281,6 +282,7 @@ export default function ItemDetail() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <BackChevron />
         </Pressable>
+        <PartIcon name={item.name} size={52} />
         <View style={styles.headerInfo}>
           <Text style={styles.itemName}>{displayItemName(item.name)}</Text>
           {status && (
@@ -332,14 +334,14 @@ export default function ItemDetail() {
             <View style={styles.logCard}>
               <View style={styles.logRow}>
                 <View>
-                  <Text style={styles.logDate}>{log.done_at.split('T')[0]}</Text>
+                  <Text style={styles.logDate}>{formatDate(log.done_at)}</Text>
                   {log.done_at_km != null && (
                     <Text style={styles.logKm}>{log.done_at_km.toLocaleString()} {t('common.km')}</Text>
                   )}
                 </View>
                 <View style={styles.logRight}>
                   {log.cost_egp != null && (
-                    <Text style={styles.logCost}>{log.cost_egp.toLocaleString()} EGP</Text>
+                    <Text style={styles.logCost}>{t('common.egp', { amount: log.cost_egp.toLocaleString('en-US') })}</Text>
                   )}
                   <Pressable style={styles.editBtn} onPress={() => openLog(log)}>
                     <Text style={styles.editBtnText}>{t('common.edit')}</Text>
@@ -361,15 +363,22 @@ export default function ItemDetail() {
       </Pressable>
 
       {/* Log modal */}
-      <Modal visible={logVisible} transparent animationType="slide">
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.overlay}
-        >
-          <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>{displayItemName(item.name)}</Text>
-            <Text style={styles.sheetSub}>{editingLogId ? t('itemDetail.editTitle') : t('itemDetail.logTitle')}</Text>
-
+      <KeyboardSheet
+        visible={logVisible}
+        onClose={() => setLogVisible(false)}
+        title={displayItemName(item.name)}
+        subtitle={editingLogId ? t('itemDetail.editTitle') : t('itemDetail.logTitle')}
+        footer={
+          <>
+              <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
+                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable style={styles.saveBtn} onPress={saveLog} disabled={saving}>
+                <Text style={styles.saveText}>{saving ? t('common.loading') : t('common.save')}</Text>
+              </Pressable>
+          </>
+        }
+      >
             <Text style={styles.fieldLabel}>{t('itemDetail.doneAtKm')}</Text>
             <TextInput
               style={styles.fieldInput}
@@ -381,14 +390,7 @@ export default function ItemDetail() {
             />
 
             <Text style={styles.fieldLabel}>{t('itemDetail.doneAtDate')}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={doneAtDate}
-              onChangeText={setDoneAtDate}
-              placeholder={t('itemDetail.datePlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-            />
+            <DateFields value={doneAtDate} onChange={setDoneAtDate} />
 
             <Text style={styles.fieldLabel}>{t('itemDetail.cost')}</Text>
             <TextInput
@@ -425,18 +427,7 @@ export default function ItemDetail() {
                 </View>
               )}
             </Pressable>
-
-            <View style={styles.actions}>
-              <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
-                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable style={styles.saveBtn} onPress={saveLog} disabled={saving}>
-                <Text style={styles.saveText}>{saving ? t('common.loading') : t('common.save')}</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Modal>
+      </KeyboardSheet>
     </SafeAreaView>
   );
 }
@@ -507,16 +498,6 @@ const styles = StyleSheet.create({
   },
   fabText: { ...typography.button, color: colors.espresso },
 
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: {
-    backgroundColor: colors.carbon,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: spacing.lg,
-    maxHeight: '90%',
-  },
-  sheetTitle: { ...typography.title, color: colors.text, fontSize: 20, marginBottom: 4 },
-  sheetSub: { ...typography.body, color: colors.textMuted, marginBottom: spacing.lg },
   fieldLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
   fieldInput: {
     ...typography.body,
@@ -539,7 +520,6 @@ const styles = StyleSheet.create({
   },
   receiptBtnText: { ...typography.body, color: colors.textMuted },
   receiptPreview: { width: '100%', height: 140, borderRadius: radii.sm },
-  actions: { flexDirection: 'row', gap: spacing.sm },
   cancelBtn: {
     flex: 1, borderWidth: 1, borderColor: colors.border,
     borderRadius: radii.pill, paddingVertical: spacing.md, alignItems: 'center',

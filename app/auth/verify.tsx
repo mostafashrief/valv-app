@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { BackButton } from '../../components/BackButton';
+import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
@@ -34,9 +35,7 @@ export default function VerifyStep() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.kav}>
-        <View style={styles.content}>
+    <KeyboardScreen header={<BackButton />} footer={<Button label={t('auth.verify')} onPress={handleVerify} loading={loading} />}>
           <Text style={styles.title}>{t('auth.verifyTitle')}</Text>
           <Text style={styles.subtitle}>{t('auth.verifySubtitle', { phone })}</Text>
 
@@ -59,19 +58,11 @@ export default function VerifyStep() {
               {resending ? t('common.loading') : t('auth.resend')}
             </Text>
           </Pressable>
-        </View>
-        <View style={styles.footer}>
-          <Button label={t('auth.verify')} onPress={handleVerify} loading={loading} />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  kav: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
   title: { ...typography.title, color: colors.textLight },
   subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.sm },
   input: {
@@ -90,5 +81,4 @@ const styles = StyleSheet.create({
   error: { ...typography.body, color: colors.overdue, marginTop: spacing.sm },
   resendRow: { marginTop: spacing.lg },
   resendText: { ...typography.body, color: colors.orange },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

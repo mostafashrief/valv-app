@@ -45,8 +45,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Carvalv uses your photos so you can attach service receipts and your service booklet to your car's maintenance history.",
-          "cameraPermission": "Carvalv uses the camera to scan your odometer reading and photograph service receipts.",
+          "photosPermission": "Carvalv uses your photos so you can attach service receipts and your service booklet, and fill in your car from a photo of its licence.",
+          "cameraPermission": "Carvalv uses the camera to read your car licence, VIN and odometer, and to photograph service receipts.",
           "microphonePermission": false
         }
       ]

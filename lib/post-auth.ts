@@ -8,8 +8,16 @@ async function userHasCar(userId: string): Promise<boolean> {
   return (data?.length ?? 0) > 0;
 }
 
+let routing: Promise<void> | null = null;
+
+/** The auth gate and the email screen both call this after sign-in: only the first one navigates. */
+export function routeAfterSignIn(userId: string): Promise<void> {
+  routing ??= route(userId).finally(() => setTimeout(() => { routing = null; }, 1500));
+  return routing;
+}
+
 /** Where a user goes right after signing in (value-first setup, Launch-Plan-v2 part B). */
-export async function routeAfterSignIn(userId: string) {
+async function route(userId: string) {
   if (await getPendingCar()) { resetTo('/onboarding/save'); return; }
   resetTo((await userHasCar(userId)) ? '/(tabs)' : '/onboarding/car-details');
 }

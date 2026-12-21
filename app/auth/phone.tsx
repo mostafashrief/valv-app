@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { BackButton } from '../../components/BackButton';
+import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
@@ -30,9 +31,7 @@ export default function PhoneStep() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.kav}>
-        <View style={styles.content}>
+    <KeyboardScreen header={<BackButton />} footer={<Button label={t('auth.sendCode')} onPress={handleSend} loading={loading} />}>
           <Text style={styles.title}>{t('auth.phoneTitle')}</Text>
           <Text style={styles.subtitle}>{t('auth.phoneSubtitle')}</Text>
 
@@ -52,19 +51,11 @@ export default function PhoneStep() {
             />
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
-        </View>
-        <View style={styles.footer}>
-          <Button label={t('auth.sendCode')} onPress={handleSend} loading={loading} />
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  kav: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
   title: { ...typography.title, color: colors.textLight },
   subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.sm },
   inputRow: {
@@ -80,5 +71,4 @@ const styles = StyleSheet.create({
   countryCode: { ...typography.body, fontSize: 20, color: colors.textMuted, marginRight: spacing.sm },
   input: { flex: 1, paddingVertical: spacing.md, fontSize: 20, color: colors.textLight },
   error: { ...typography.body, color: colors.overdue, marginTop: spacing.sm },
-  footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

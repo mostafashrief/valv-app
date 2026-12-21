@@ -1,16 +1,20 @@
-// Egypt-only for v1 launch — hardcode the +20 country code. Revisit when
+import { toLatinDigits } from './numbers';
+
+// Egypt-only for v1 launch: hardcode the +20 country code. Revisit when
 // expanding to MENA/global (will need a country picker).
 export const EGYPT_COUNTRY_CODE = '+20';
 
-/** Egyptian mobile numbers are 11 digits starting with 0 (e.g. 01012345678),
- * i.e. a 10-digit subscriber number starting with 1 after the leading 0. */
-export function isValidEgyptMobile(localNumber: string): boolean {
-  const digits = localNumber.replace(/\D/g, '');
-  return /^1[0125]\d{8}$/.test(digits);
+/** Whatever way it's typed (010…, 10…, +20 10…, 0020 10…, Arabic digits) -> the 10 digits after the 0. */
+function subscriberNumber(typed: string): string {
+  return toLatinDigits(typed).replace(/\D/g, '').replace(/^(00)?20(?=0?1)/, '').replace(/^0/, '');
 }
 
-/** Converts a local "01012345678" or "1012345678" input into E.164 "+201012345678". */
-export function toE164(localNumber: string): string {
-  const digits = localNumber.replace(/\D/g, '').replace(/^0/, '');
-  return `${EGYPT_COUNTRY_CODE}${digits}`;
+/** Egyptian mobiles are 010, 011, 012 or 015 + 8 digits. */
+export function isValidEgyptMobile(typed: string): boolean {
+  return /^1[0125]\d{8}$/.test(subscriberNumber(typed));
+}
+
+/** "01012345678" (or any accepted way of typing it) -> "+201012345678". */
+export function toE164(typed: string): string {
+  return `${EGYPT_COUNTRY_CODE}${subscriberNumber(typed)}`;
 }
