@@ -136,7 +136,7 @@ export default function ItemDetail() {
           uploadType: FileSystem.FileSystemUploadType.MULTIPART,
           fieldName: 'file',
           mimeType: `image/${ext}`,
-          headers: { Authorization: `Bearer ${s?.access_token}`, 'x-upsert': 'true' },
+          headers: { Authorization: `Bearer ${s?.access_token}` },
         }
       );
       if (uploadRes.status >= 400) throw new Error(uploadRes.body);

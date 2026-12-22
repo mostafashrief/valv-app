@@ -28,8 +28,8 @@ export default function SaveStep() {
     track('car_saved', { additional_car: false });
     await reloadCars();
     const { data: profile } = await supabase
-      .from('profiles').select('first_name, phone').eq('user_id', session.user.id).maybeSingle();
-    resetTo(profile?.first_name && profile?.phone ? '/(tabs)' : '/quiz/name');
+      .from('profiles').select('quiz_completed_at').eq('user_id', session.user.id).maybeSingle();
+    resetTo(profile?.quiz_completed_at ? '/(tabs)' : '/quiz/name');
   };
 
   useEffect(() => { run(); }, []);

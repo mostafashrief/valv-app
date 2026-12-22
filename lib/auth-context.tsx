@@ -8,6 +8,7 @@ import { supabase } from './supabase';
 import { clearPhotoLinks } from './photos';
 import i18n from './i18n';
 import { track } from './analytics';
+import { forgetPushToken } from './notifications';
 
 /** Plain words for the person; the technical reason goes to analytics (no personal data). */
 function friendly(method: string, reason: unknown, message: string): string {
@@ -184,6 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // 'local' always clears the session on this device, even offline or when
         // the server call fails. The default ('global') keeps the session on a
         // network error, and AuthGate then routes the user straight back in.
+        if (session?.user) await forgetPushToken(session.user.id);
         const { error } = await supabase.auth.signOut({ scope: 'local' });
         if (error) console.error('[auth] signOut failed:', error.message);
         setSession(null);

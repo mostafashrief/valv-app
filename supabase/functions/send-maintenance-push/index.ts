@@ -146,6 +146,24 @@ function calcStatus(item: MaintenanceItem, currentKm: number): 'overdue' | 'dueS
   return rank[kmStatus] >= rank[dayStatus] ? kmStatus : dayStatus;
 }
 
+interface Car { user_id: string; current_mileage_km: number | null; maintenance_items: MaintenanceItem[] }
+
+const WEEK_MS = 7 * 86400000 - 3600000; // an hour of slack so "weekly" doesn't slip to 8 days
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+function chunks<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/** Which items are due, as short codes: "o" + id when overdue, "s" + id when due soon. */
+function fingerprint(overdue: MaintenanceItem[], dueSoon: MaintenanceItem[]): string {
+  return [...overdue.map((i) => 'o' + i.id.slice(0, 8)), ...dueSoon.map((i) => 's' + i.id.slice(0, 8))].sort().join(',');
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
 
@@ -167,85 +185,95 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
 
-  // Fetch all profiles that have a push token
   const { data: profiles, error: profilesErr } = await supabase
     .from('profiles')
-    // profiles is keyed by user_id; selecting 'id' made every run fail with
-    // "column profiles.id does not exist", so no push was ever sent.
-    .select('user_id, push_token, language')
+    .select('user_id, push_token, language, last_push_at, last_push_key')
     .not('push_token', 'is', null);
+  if (profilesErr) return json({ error: profilesErr.message }, 500);
+  if (!profiles?.length) return json({ sent: 0 });
 
-  if (profilesErr) {
-    return new Response(JSON.stringify({ error: profilesErr.message }), { status: 500, headers: cors });
+  // All cars and items in a few requests (it used to be two per user, which timed out).
+  const cars: Car[] = [];
+  for (const ids of chunks(profiles.map((p) => p.user_id), 50)) {
+    const { data, error } = await supabase
+      .from('cars')
+      .select('user_id, current_mileage_km, maintenance_items(id, name, interval_km, interval_days, last_done_at_km, last_done_at)')
+      .in('user_id', ids)
+      .limit(1000);
+    if (error) return json({ error: error.message }, 500);
+    cars.push(...((data ?? []) as Car[]));
   }
 
-  const messages: object[] = [];
-  let sent = 0;
+  const now = Date.now();
+  const outbox: { userId: string; key: string; message: Record<string, unknown> }[] = [];
 
-  for (const profile of profiles ?? []) {
-    // Get their active car
-    const { data: cars } = await supabase
-      .from('cars')
-      .select('id, current_mileage_km')
-      .eq('user_id', profile.user_id)
-      .limit(1);
-
-    if (!cars || cars.length === 0) continue;
-    const car = cars[0];
-
-    // Get maintenance items
-    const { data: items } = await supabase
-      .from('maintenance_items')
-      .select('id, name, interval_km, interval_days, last_done_at_km, last_done_at')
-      .eq('car_id', car.id);
-
-    if (!items || items.length === 0) continue;
-
-    const overdue = items.filter((i) => calcStatus(i, car.current_mileage_km ?? 0) === 'overdue');
-    const dueSoon = items.filter((i) => calcStatus(i, car.current_mileage_km ?? 0) === 'dueSoon');
-
+  for (const profile of profiles) {
+    const overdue: MaintenanceItem[] = [];
+    const dueSoon: MaintenanceItem[] = [];
+    for (const car of cars.filter((c) => c.user_id === profile.user_id)) {
+      for (const item of car.maintenance_items ?? []) {
+        const status = calcStatus(item, car.current_mileage_km ?? 0);
+        if (status === 'overdue') overdue.push(item);
+        else if (status === 'dueSoon') dueSoon.push(item);
+      }
+    }
     if (overdue.length === 0 && dueSoon.length === 0) continue;
+
+    // One push when something new becomes due, then at most one a week. The same message
+    // every day is how people end up turning notifications off.
+    const key = fingerprint(overdue, dueSoon);
+    const known = new Set((profile.last_push_key ?? '').split(','));
+    const somethingNew = key.split(',').some((k) => !known.has(k));
+    const weekPassed = !profile.last_push_at || now - new Date(profile.last_push_at).getTime() >= WEEK_MS;
+    if (!somethingNew && !weekPassed) continue;
 
     // Arabic is the app default, so anyone without a saved language gets Arabic.
     const lang = profile.language === 'en' ? 'en' : 'ar';
     const T = TEXT[lang];
     const title = overdue.length > 0
-      ? overdue.length === 1
-        ? T.overdueOne(nameFor(overdue[0].name, lang))
-        : T.overdueMany(overdue.length)
-      : dueSoon.length === 1
-        ? T.dueSoonOne(nameFor(dueSoon[0].name, lang))
-        : T.dueSoonMany(dueSoon.length);
-
+      ? overdue.length === 1 ? T.overdueOne(nameFor(overdue[0].name, lang)) : T.overdueMany(overdue.length)
+      : dueSoon.length === 1 ? T.dueSoonOne(nameFor(dueSoon[0].name, lang)) : T.dueSoonMany(dueSoon.length);
     const body = overdue.length > 0
       ? overdue.slice(0, 3).map((i) => nameFor(i.name, lang)).join(T.sep) + (overdue.length > 3 ? T.more : T.end)
       : T.dueSoonBody;
 
-    messages.push({
-      to: profile.push_token,
-      title,
-      body,
-      sound: overdue.length > 0 ? 'default' : undefined,
-      data: { type: 'maintenance', status: overdue.length > 0 ? 'overdue' : 'dueSoon' },
+    outbox.push({
+      userId: profile.user_id,
+      key,
+      message: {
+        to: profile.push_token, title, body,
+        sound: overdue.length > 0 ? 'default' : undefined,
+        data: { type: 'maintenance', status: overdue.length > 0 ? 'overdue' : 'dueSoon' },
+      },
     });
-    sent++;
   }
 
-  if (messages.length === 0) {
-    return new Response(JSON.stringify({ sent: 0, message: 'No users with pending items' }), { headers: cors });
-  }
-
-  // Send to Expo Push API in batches of 100
-  const results = [];
-  for (let i = 0; i < messages.length; i += 100) {
-    const batch = messages.slice(i, i + 100);
+  let sent = 0;
+  const errors: Record<string, number> = {};
+  for (const batch of chunks(outbox, 100)) { // Expo's limit per request
     const res = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(batch),
+      body: JSON.stringify(batch.map((o) => o.message)),
     });
-    results.push(await res.json());
+    const tickets = (await res.json().catch(() => null))?.data ?? [];
+    await Promise.all(batch.map(async (o, i) => {
+      const ticket = tickets[i];
+      if (ticket?.status === 'ok') {
+        sent++;
+        await supabase.from('profiles')
+          .update({ last_push_at: new Date(now).toISOString(), last_push_key: o.key })
+          .eq('user_id', o.userId);
+        return;
+      }
+      const why = ticket?.details?.error ?? `http_${res.status}`;
+      errors[why] = (errors[why] ?? 0) + 1;
+      // The app was deleted from that phone: stop trying.
+      if (why === 'DeviceNotRegistered') {
+        await supabase.from('profiles').update({ push_token: null }).eq('user_id', o.userId);
+      }
+    }));
   }
 
-  return new Response(JSON.stringify({ sent, results }), { headers: cors });
+  return json({ sent, waiting: profiles.length - outbox.length, errors });
 });

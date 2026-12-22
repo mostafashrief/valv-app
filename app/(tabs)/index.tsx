@@ -19,7 +19,6 @@ import { NextServiceCard } from '../../components/NextServiceCard';
 import { PartIcon } from '../../components/PartIcon';
 import { YearSummaryCard } from '../../components/YearSummaryCard';
 import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../../lib/maintenance';
-import { scheduleMaintenceNotifications } from '../../lib/notifications';
 import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { Icon, CarIcon } from '../../components/Icon';
@@ -264,24 +263,6 @@ export default function Home() {
     setLogVisible(false);
     reloadCars();
     loadStreak(activeCar.id);
-
-    // Reschedule maintenance notifications with updated mileage
-    const { data: items } = await supabase
-      .from('maintenance_items')
-      .select('*')
-      .eq('car_id', activeCar.id);
-    if (items) {
-      const mapped: MaintenanceItem[] = items.map((row: any) => ({
-        id: row.id,
-        name: row.name,
-        intervalKm: row.interval_km ?? undefined,
-        intervalDays: row.interval_days ?? undefined,
-        lastDoneAtKm: row.last_done_at_km ?? undefined,
-        lastDoneAtDate: row.last_done_at ? row.last_done_at.split('T')[0] : undefined,
-        source: row.source,
-      }));
-      scheduleMaintenceNotifications(mapped, km);
-    }
   };
 
   const saveCustomItem = async () => {

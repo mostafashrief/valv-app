@@ -43,33 +43,37 @@ export default function UploadBooklet() {
       await Promise.all(result.assets.map(async (asset) => {
         const ext = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
         const path = `booklets/${session?.user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        await FileSystem.uploadAsync(
+        const res = await FileSystem.uploadAsync(
           `https://fxziatkzwpzoyhuoumxk.supabase.co/storage/v1/object/receipts/${path}`,
           asset.uri,
           {
             httpMethod: 'POST',
             uploadType: FileSystem.FileSystemUploadType.MULTIPART,
             fieldName: 'file',
-            mimeType: `image/${ext}`,
-            headers: { Authorization: `Bearer ${s?.access_token}`, 'x-upsert': 'true' },
+            mimeType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+            headers: { Authorization: `Bearer ${s?.access_token}` },
           }
         );
+        // uploadAsync doesn't throw on a refusal: without this we said "done" for lost photos.
+        if (res.status >= 400) throw new Error(`upload ${res.status}`);
         uploadedPaths.push(path);
       }));
 
       // Record the upload against the active car so we can reference it later
       if (activeCar && uploadedPaths.length > 0) {
-        await supabase.from('booklet_uploads').insert({
+        const { error: rowErr } = await supabase.from('booklet_uploads').insert({
           car_id: activeCar.id,
           user_id: session?.user.id,
           photo_urls: uploadedPaths,
           uploaded_at: new Date().toISOString(),
         });
+        if (rowErr) throw rowErr;
       }
 
       setDone(true);
     } catch (err) {
-      Alert.alert(t('itemDetail.uploadFailed'), String(err));
+      console.warn('[booklet]', err);
+      Alert.alert(t('itemDetail.uploadFailed'), t('common.tryAgain'));
     } finally {
       setUploading(false);
     }

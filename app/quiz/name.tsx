@@ -1,6 +1,7 @@
 import { toLatinDigits } from '../../lib/numbers';
 import { resetTo } from '../../lib/nav';
 import { track } from '../../lib/analytics';
+import { refreshPushTokenIfGranted } from '../../lib/notifications';
 import { isValidEgyptMobile, toE164 } from '../../lib/phone';
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
@@ -176,6 +177,16 @@ export default function QuizName() {
   const [gender,            setGender]            = useState<Gender | undefined>();
   const [acquisitionSource, setAcquisitionSource] = useState<AcquisitionSource | undefined>();
 
+  // Apple and Google already gave us the name: never ask for it twice (App Review 4.0 / 5.1.1).
+  // Apple may also send none (they can hide it), so it's optional for Apple accounts.
+  const viaApple = session?.user?.app_metadata?.provider === 'apple';
+  useEffect(() => {
+    const m = session?.user?.user_metadata ?? {};
+    const [first = '', ...rest] = String(m.full_name ?? m.name ?? '').trim().split(/\s+/);
+    setFirstName((v) => v || m.first_name || m.given_name || first);
+    setLastName((v) => v || m.last_name || m.family_name || rest.join(' '));
+  }, [session?.user?.id, session?.user?.user_metadata?.first_name]);
+
   // "Finish your profile" from Profile: show what we already have instead of an empty form.
   useEffect(() => {
     if (from !== 'profile' || !session?.user) return;
@@ -200,7 +211,7 @@ export default function QuizName() {
   // Only nag once they've typed a full-length number.
   const phoneError = phoneDigits.length >= 11 && !phoneOk ? t('intro.phoneInvalid') : undefined;
   const isValid =
-    firstName.trim().length > 0 &&
+    (viaApple || firstName.trim().length > 0) &&
     phoneOk &&
     city.trim().length > 0;
 
@@ -212,7 +223,7 @@ export default function QuizName() {
     setSaveError(null);
     const { error: err } = await supabase.from('profiles').upsert({
       user_id:                    session.user.id,
-      first_name:                 firstName.trim(),
+      first_name:                 firstName.trim() || null,
       last_name:                  lastName.trim() || null,
       age:                        (!Number.isNaN(ageNum) && ageNum >= 16 && ageNum <= 100) ? ageNum : null,
       city:                       city.trim(),
@@ -225,6 +236,8 @@ export default function QuizName() {
     setSaving(false);
     if (err) { setSaveError(err.message); return; }
     track('profile_completed');
+    // The profile row exists only now, so this is the first moment the push token can be saved.
+    refreshPushTokenIfGranted();
     // Opened from Profile (finish your profile): just go back there.
     if (from === 'profile') { router.back(); return; }
     resetTo('/paywall');
@@ -255,6 +268,7 @@ export default function QuizName() {
               placeholder={t('intro.firstNameEg')}
               value={firstName}
               onChangeText={setFirstName}
+              optional={viaApple}
             />
 
             <CityPicker value={city} onSelect={setCity} />

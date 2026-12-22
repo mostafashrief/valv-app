@@ -400,7 +400,7 @@
       "ai": "AI reads your receipts in seconds — you just tap",
       "reminders": "Reminders before breakdowns — not after",
       "history": "Full service history that protects your resale value",
-      "odometer": "Live odometer — always know where your car stands"
+      "odometer": "Scan your odometer: a photo updates your km"
     },
     "perYear": "{{price}} / year",
     "terms": "Terms of Use",
@@ -409,7 +409,8 @@
     "subtitleNoTrial": "Full access to your car's schedule, reminders and history.\nCancel anytime.",
     "ctaNoTrial": "Subscribe",
     "renewsYearly": "{{price}} a year. Renews yearly until you cancel.",
-    "legalNoTrial": "Renews every year unless you cancel at least 24 hours before the renewal date. Manage in iPhone Settings → Apple ID → Subscriptions."
+    "legalNoTrial": "Renews every year unless you cancel at least 24 hours before the renewal date. Manage in iPhone Settings → Apple ID → Subscriptions.",
+    "nothingToRestore": "No subscription found on this Apple ID."
   },
   "errors": {
     "noInternet": "No internet connection",
@@ -563,7 +564,7 @@
     "fillRequired": "Fill in the required fields above",
     "uploading": "Uploading…",
     "continue": "Continue",
-    "phoneWhy": "For WhatsApp service reminders and to recover your account. We never share it.",
+    "phoneWhy": "So we can reach you about your account. We never share it.",
     "phoneInvalid": "That doesn't look like an Egyptian mobile number (01X XXXX XXXX).",
     "nextFinish": "Continue",
     "useCity": "Use \"{{city}}\""

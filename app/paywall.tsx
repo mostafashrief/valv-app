@@ -20,7 +20,7 @@ import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
 export default function Paywall() {
   const { t } = useTranslation();
-  const { offering, purchaseYearly, restorePurchases, status, isProActive, appUserId, lastError } = useRevenueCat();
+  const { offering, purchaseYearly, restorePurchases, isProActive, appUserId, lastError } = useRevenueCat();
   const [loading, setLoading] = useState(false);
 
   // One plan only (founder decision 16 Dec): annual. Always EGP on a phone in Egypt (lib/price.ts).
@@ -35,7 +35,9 @@ export default function Paywall() {
     setLoading(true);
     const result = await purchaseYearly();
     setLoading(false);
-    track(result.error ? 'purchase_failed' : 'trial_started', result.error ? { error: String(result.error).slice(0, 120) } : { product: 'yearly' });
+    if (result.cancelled) { track('purchase_cancelled'); return; }
+    if (result.error) track('purchase_failed', { error: String(result.error).slice(0, 120) });
+    else track(trial ? 'trial_started' : 'subscription_started', { product: 'yearly' });
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
     } else {
@@ -50,10 +52,10 @@ export default function Paywall() {
     setLoading(false);
     if (result.error) {
       Alert.alert(t('errors.generic'), result.error);
-    } else if (status === 'active' || status === 'trial') {
+    } else if (result.restored) {
       resetTo('/(tabs)');
     } else {
-      Alert.alert(t('paywall.restore'));
+      Alert.alert(t('paywall.nothingToRestore'));
     }
   };
 
@@ -252,8 +254,9 @@ const styles = StyleSheet.create({
   planLeft: { flex: 1 },
   planName: { ...typography.body, color: colors.text, fontWeight: '600', fontSize: 16 },
   planNameActive: { color: colors.orange },
-  planPrice: { ...typography.mono, color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  planPriceMonthly: { ...typography.label, color: colors.healthy, fontSize: 11, marginTop: 2 },
+  // Apple 3.1.2: the amount actually charged must stand out more than the per-month figure.
+  planPrice: { ...typography.title, color: colors.text, fontSize: 22, marginTop: 2 },
+  planPriceMonthly: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 2 },
 
 
   cta: {

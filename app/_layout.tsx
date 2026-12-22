@@ -19,12 +19,11 @@ import {
 import {
   SpaceMono_400Regular,
 } from '@expo-google-fonts/space-mono';
-import { View, AppState, AppStateStatus, Platform } from 'react-native';
+import { View, Platform } from 'react-native';
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
 import {
   initNotificationHandler,
-  rescheduleMaintenanceIfNeeded,
   refreshPushTokenIfGranted,
 } from '../lib/notifications';
 import { AuthProvider, useAuth } from '../lib/auth-context';
@@ -46,6 +45,8 @@ function AuthGate() {
 
   // Analytics: who (user id only) and which screen.
   useEffect(() => { if (!initializing) identifyUser(session?.user?.id ?? null); }, [session?.user?.id, initializing]);
+  // On launch and after every sign-in: point this phone's reminders at the signed-in account.
+  useEffect(() => { if (session?.user?.id) refreshPushTokenIfGranted(); }, [session?.user?.id]);
   const screenPath = '/' + segments.filter((x) => !x.startsWith('(')).join('/');
   useEffect(() => { screen(screenPath); }, [screenPath]);
   const didRoute = useRef(false);
@@ -139,7 +140,6 @@ export default function RootLayout() {
 
     initNotificationHandler();
     initLanguage().catch(() => {});
-    refreshPushTokenIfGranted().catch(() => {});
     // Notification permission is asked after the user adds a car (onboarding/schedule),
     // when the reminder has a reason. Asking on first launch got reflexive "Don't allow".
 
@@ -158,14 +158,8 @@ export default function RootLayout() {
       tapSub = Notifications.addNotificationResponseReceivedListener(routeFromNotification);
     } catch {}
 
-    // Gap 3: reschedule maintenance notifications when app returns to foreground
-    const appStateSub = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active') rescheduleMaintenanceIfNeeded();
-    });
-
     return () => {
       tapSub?.remove();
-      appStateSub.remove();
     };
   }, []);
 

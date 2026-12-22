@@ -17,8 +17,9 @@ interface RevenueCatContextValue {
   status: SubscriptionStatus;
   offering: PurchasesOffering | null;
   customerInfo: CustomerInfo | null;
-  purchaseYearly: () => Promise<{ error?: string }>;
-  restorePurchases: () => Promise<{ error?: string }>;
+  /** `cancelled`: they closed Apple's sheet. Nothing was bought. */
+  purchaseYearly: () => Promise<{ error?: string; cancelled?: boolean }>;
+  restorePurchases: () => Promise<{ error?: string; restored?: boolean }>;
   isProActive: boolean;
   /** RevenueCat app user id (= Supabase user id), shown small on the paywall for support. */
   appUserId: string | null;
@@ -147,10 +148,13 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     try {
       const annual = offering?.annual;
       if (!annual) return { error: 'Yearly plan not available' };
-      await Purchases.purchasePackage(annual);
+      // Use the answer right away: waiting for the listener could bounce a payer back to the paywall.
+      const { customerInfo: info } = await Purchases.purchasePackage(annual);
+      setCustomerInfo(info);
+      applyStatus(resolveStatus(info));
       return {};
     } catch (e: any) {
-      if (e.userCancelled) return {};
+      if (e.userCancelled) return { cancelled: true };
       setLastError(String(e?.code ?? e?.message ?? e).slice(0, 60));
       return { error: e.message ?? 'Purchase failed' };
     }
@@ -159,9 +163,10 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
   const restorePurchases = async () => {
     try {
       const info = await Purchases.restorePurchases();
+      const next = resolveStatus(info);
       setCustomerInfo(info);
-      applyStatus(resolveStatus(info));
-      return {};
+      applyStatus(next);
+      return { restored: next !== 'expired' };
     } catch (e: any) {
       return { error: e.message ?? 'Restore failed' };
     }
