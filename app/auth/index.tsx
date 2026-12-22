@@ -3,7 +3,7 @@ import { BackButton } from '../../components/BackButton';
 import Svg, { Path } from 'react-native-svg';
 import { ScrollView, View, Text, StyleSheet, Platform, Pressable, Image, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Button } from '../../components/Button';
@@ -40,6 +40,8 @@ function ProviderButton({ logo, label, onPress, disabled, busy }: {
 
 export default function AuthChoice() {
   const { t } = useTranslation();
+  // Has an account (just signed out, or said so on the welcome screen): sign-in words, not sign-up.
+  const returning = !!useLocalSearchParams<{ returning?: string }>().returning;
   const { signInWithApple, signInWithGoogle, googleError, googleLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,11 +77,12 @@ export default function AuthChoice() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} alwaysBounceVertical={false}>
       <View style={styles.content}>
         <LogoStack size={96} />
-        <Text style={styles.brandLine}>{t('auth.brandLine')}</Text>
+        {returning && <Text style={styles.title}>{t('auth.signInTitle')}</Text>}
+        <Text style={[styles.brandLine, returning && { marginTop: spacing.xs }]}>{t(returning ? 'auth.signInSub' : 'auth.brandLine')}</Text>
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.sub}>{t('auth.choiceSub')}</Text>
+        <Text style={styles.sub}>{t(returning ? 'auth.sameWay' : 'auth.choiceSub')}</Text>
         {(error || googleError) ? <Text style={styles.error}>{error || t('auth.googleFailed')}</Text> : null}
 
         {((Platform.OS === 'ios' && appleAvailable === true) || (__DEV__ && Platform.OS === 'web')) && (
@@ -108,8 +111,14 @@ export default function AuthChoice() {
         <Button
           label={t('auth.withEmail')}
           variant="secondary"
-          onPress={() => router.push('/auth/email')}
+          onPress={() => router.push(returning ? '/auth/email?mode=signin' : '/auth/email')}
         />
+
+        {returning && (
+          <Pressable onPress={() => router.push('/onboarding/car-details')} hitSlop={8} style={styles.newHere} accessibilityRole="button">
+            <Text style={styles.newHereText}>{t('auth.newHere')}</Text>
+          </Pressable>
+        )}
 
         <View style={styles.privacyRow}>
           <Icon name="lock" size={11} color={colors.textMuted} />
@@ -126,6 +135,9 @@ const styles = StyleSheet.create({
 
   scroll: { flexGrow: 1 },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
+  title: { ...typography.title, color: colors.text, marginTop: spacing.lg, textAlign: 'center' },
+  newHere: { alignSelf: 'center', paddingVertical: spacing.sm },
+  newHereText: { ...typography.body, color: colors.orange, fontSize: 15 },
   brandLine: { ...typography.body, color: colors.text, fontSize: 18, lineHeight: 26, textAlign: 'center', marginTop: spacing.lg, maxWidth: 300 },
   sub: { ...typography.body, color: colors.textMuted, fontSize: 14, textAlign: 'center', marginBottom: spacing.sm },
 

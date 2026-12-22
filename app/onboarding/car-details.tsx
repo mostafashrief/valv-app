@@ -7,7 +7,8 @@ import { Button } from '../../components/Button';
 import { Icon, type FeatherName } from '../../components/Icon';
 import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { kmBucket, track } from '../../lib/analytics';
-import { scanCar, type ScannedCar, type ScanSource } from '../../lib/car-scan';
+import { pickScanPhotos, readCarPhotos, type ScannedCar, type ScanSource } from '../../lib/car-scan';
+import { ScanCamera, type ScanKind } from '../../components/ScanCamera';
 import { inferEngineConfig } from '../../lib/engine-inference';
 import { parseUserInt } from '../../lib/numbers';
 import { useOnboarding } from '../../lib/onboarding-context';
@@ -69,7 +70,8 @@ export default function CarDetailsStep() {
   const [query, setQuery] = useState('');
   const [typingModel, setTypingModel] = useState(false);
   const [typedModel, setTypedModel] = useState('');
-  const [scanning, setScanning] = useState<'licence' | 'vin' | null>(null);
+  const [scanning, setScanning] = useState<ScanKind | null>(null);
+  const [camera, setCamera] = useState<ScanKind | null>(null);
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -102,18 +104,23 @@ export default function CarDetailsStep() {
     setStep(!car.model ? 'model' : yearFits ? 'km' : 'year');
   };
 
-  const scan = async (kind: 'licence' | 'vin', source: ScanSource) => {
+  const read = async (kind: ScanKind, source: ScanSource, images: string[]) => {
     setScanning(kind);
-    const res = await scanCar(kind, source).catch(() => ({ status: 'failed' as const }));
+    const res = await readCarPhotos(kind, images).catch(() => ({ status: 'failed' as const }));
     setScanning(null);
-    if (res.status === 'cancelled') return;
     track('car_scanned', {
-      kind, source, result: res.status,
+      kind, source, result: res.status, photos: images.length,
       got_model: res.status === 'ok' ? !!res.car.model : null,
     });
     if (res.status !== 'ok') { Alert.alert(t('scan.failedTitle'), t(`scan.${res.status}`)); return; }
     setScanned(true);
     applyScan(res.car);
+  };
+
+  const scan = async (kind: ScanKind, source: ScanSource) => {
+    if (source === 'camera') { setCamera(kind); return; }
+    const images = await pickScanPhotos(kind).catch(() => []);
+    if (images) read(kind, source, images);
   };
 
   const askVinSource = () => Alert.alert(t('scan.vinTitle'), t('scan.vinWhere'), [
@@ -152,6 +159,11 @@ export default function CarDetailsStep() {
       header={step !== 'brand' || router.canGoBack() ? <BackButton onPress={back} /> : undefined}
       footer={footer}
     >
+      <ScanCamera
+        kind={camera}
+        onClose={() => setCamera(null)}
+        onDone={(kind, images) => { setCamera(null); read(kind, 'camera', images); }}
+      />
       <Text style={styles.step}>{model ? `1/${asksGearbox(brand, model) ? 3 : 2}` : ' '}</Text>
       <Text style={styles.title}>{t(`setup.ask_${step}`)}</Text>
 

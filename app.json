@@ -49,6 +49,15 @@
           "cameraPermission": "Carvalv uses the camera to read your car licence, VIN and odometer, and to photograph service receipts.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Carvalv uses the camera to read your car licence, VIN and odometer, and to photograph service receipts.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
       ]
     ],
     "extra": {

@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { calcItemStatus, sortByUrgency, toItem, type MaintenanceItemStatus } from '../../lib/maintenance';
 import { PartIcon } from '../../components/PartIcon';
-import { displayItemName } from '../../lib/itemNames';
+import { displayItemName, isAdditive } from '../../lib/itemNames';
 
 const MILESTONE_STEP = 10000;
 const fmt = (n: number) => Math.abs(n).toLocaleString('en-US');
@@ -140,7 +140,7 @@ export default function PitStop() {
             <PartIcon name={s.item.name} />
             <View style={styles.cardLeft}>
               <Text style={[styles.actionTag, { color: s.action === 'inspect' ? colors.actionInspect : colors.actionReplace }]}>
-                {s.action === 'inspect' ? t('home.actionInspect') : t('home.actionReplace')}
+                {s.action === 'inspect' ? t('home.actionInspect') : isAdditive(s.item.name) ? t('home.actionAdd') : t('home.actionReplace')}
               </Text>
               <Text style={[styles.cardName, s.action === 'inspect' && { fontWeight: '500' }]}>{displayItemName(s.item.name)}</Text>
               <Text style={[styles.cardDue, s.status === 'overdue' && { color: colors.overdue }]}>{s.overdueLine}</Text>

@@ -5,7 +5,7 @@ import {
   View, Text, TextInput, Pressable, StyleSheet, TouchableOpacity,
 } from 'react-native';
 import { KeyboardScreen } from '../../components/KeyboardScreen';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
@@ -17,7 +17,7 @@ import { Icon } from '../../components/Icon';
 export default function EmailAuth() {
   const { t } = useTranslation();
   const { signUp, signIn } = useAuth();
-  const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+  const [mode, setMode] = useState<'signup' | 'signin'>(useLocalSearchParams<{ mode?: string }>().mode === 'signin' ? 'signin' : 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

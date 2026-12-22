@@ -97,3 +97,6 @@ export function displayItemName(name: string, lang: string = i18n.language): str
   if (!lang?.startsWith('ar')) return name;
   return AR[name.trim().toLowerCase()] ?? name;
 }
+
+/** Poured into the fuel tank: "add", not "replace". */
+export const isAdditive = (name: string) => /injector cleaner|fuel additive/i.test(name);

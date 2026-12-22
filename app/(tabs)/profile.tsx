@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { resetTo } from '../../lib/nav';
+import { afterSignOut, resetTo } from '../../lib/nav';
 import {
   View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Linking, Platform,
 } from 'react-native';
@@ -95,8 +95,9 @@ export default function Profile() {
                 }
               );
               if (!res.ok) throw new Error('Failed to delete account');
+              afterSignOut.path = '/welcome'; // no "your record is waiting" after deleting it
               await signOut();
-              resetTo('/');
+              resetTo('/welcome');
             } catch {
               Alert.alert(t('errors.generic'), t('profile.deleteAccountError'));
             } finally {
@@ -118,7 +119,7 @@ export default function Profile() {
             await signOut();
           } finally {
             setSigningOut(false);
-            resetTo('/');
+            resetTo('/auth?returning=1');
           }
         },
       },

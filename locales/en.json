@@ -41,7 +41,9 @@
     "brandLine": "Every service your car had, and every one it needs next.",
     "appleFailed": "Apple didn't finish signing you in. Try again, or use Google or your email.",
     "googleFailed": "Google didn't finish signing you in. Try again, or use your email.",
-    "wrongPassword": "Wrong email or password. If you joined with Apple or Google, use that button."
+    "wrongPassword": "Wrong email or password. If you joined with Apple or Google, use that button.",
+    "sameWay": "Use the same way you signed up.",
+    "newHere": "New here? Start with your car"
   },
   "onboarding": {
     "welcomeHeadline": "Know what your car needs. Before it tells you.",
@@ -92,6 +94,7 @@
     "sourceManual": "Based on the {{brand}} manual",
     "actionReplace": "REPLACE",
     "actionInspect": "CHECK",
+    "actionAdd": "ADD",
     "scanCta": "Photograph the odometer",
     "scanRetake": "Retake photo",
     "scanReading": "Reading the odometer…",
@@ -394,13 +397,13 @@
   },
   "scan": {
     "title": "Fill it from your car licence",
-    "sub": "We read the brand, model, year and VIN. The photo isn't saved.",
+    "sub": "Front and back. We read the brand, model, year and VIN. The photos aren't saved.",
     "reading": "Reading your licence…",
     "takePhoto": "Take photo",
-    "choosePhoto": "Choose photo",
-    "check": "This came from your photo. Check it.",
+    "choosePhoto": "Choose photos",
+    "check": "This came from your photos. Check it.",
     "failedTitle": "We couldn't read that",
-    "unreadable": "Try a sharper photo with no glare, or pick your car by hand.",
+    "unreadable": "Photograph both sides, fill the frame with the card, and avoid glare. Or pick your car by hand.",
     "failed": "Check your internet and try again, or pick your car by hand.",
     "limit": "That's all the scans for today. Pick your car by hand.",
     "no_permission": "Allow the camera in iPhone Settings, or choose a photo instead.",
@@ -411,6 +414,21 @@
     "vinHint": "Handy when you order spare parts.",
     "vinCount": "{{count}} of 17 characters. Finish it or clear it.",
     "vinOtherTitle": "Check the brand",
-    "vinOther": "This VIN belongs to a {{maker}}, but you picked {{brand}}."
+    "vinOther": "This VIN belongs to a {{maker}}, but you picked {{brand}}.",
+    "side_front": "Front of the licence",
+    "side_back": "Back of the licence",
+    "side_vin": "The VIN",
+    "tipFrame": "Fill the frame with the card.",
+    "tipVin": "Fit all 17 characters in the frame.",
+    "tipGlare": "Lay it flat, in good light, with no glare.",
+    "torch": "Flash light",
+    "shotFailed": "The photo didn't work. Try again.",
+    "checkTitle": "Can you read the small text?",
+    "checkSub": "If you can't, we can't either.",
+    "use": "Clear, use it",
+    "useNext": "Clear, next side",
+    "retake": "Retake",
+    "skipSide": "Skip this side",
+    "openSettings": "Allow the camera"
   }
 }

@@ -18,9 +18,27 @@ const MANUAL_NAMES = ['gearbox oil', 'manual transmission oil'];
 
 /** Automatic gearbox, exact type unknown. */
 const AUTO_FLUID = 'Automatic gearbox fluid';
+const GEARBOX = /transmission|gearbox|gear oil|at fluid|cvt|dsg|tronic|edc/i;
+/** No cabin filter from the factory. */
+const NO_CABIN_FILTER = ['Chevrolet|Lanos', 'Chevrolet|Aveo'];
 const OIL_MIN_DAYS = 180;
-/** What every petrol car needs, and the names that already cover it. */
+/**
+ * What every petrol car must track (founder's list, 22 Dec 2026: fluids, belts, spark plugs, tires,
+ * filters, battery, wipers, brake pads & discs, injector cleaner), and the names that already cover it.
+ * Gearbox oil is handled after the gearbox filter. No fuel filter: most cars have it inside the
+ * tank with no change interval, so we only show it when the car's own schedule lists it.
+ */
 const BASICS: [string, RegExp][] = [
+  ['Engine coolant', /coolant(?! pump)|cooling system/i],
+  ['Timing belt or chain check', /timing (belt|chain)/i],
+  ['Drive belts check', /^drive belt|serpentine|poly v|accessor/i],
+  ['AC (cabin) filter', /cabin|air condition/i],
+  // "Tires" alone is the replacement by age: it doesn't cover the pressure check.
+  ['Tire pressure & wear check', /^tires? (pressure|rotation|condition)/i],
+  ['Battery check', /battery/i],
+  ['Wiper Blades', /wiper/i],
+  ['Fuel Injector Cleaner', /injector|fuel additive/i],
+  ['Steering & suspension check', /steering/i],
   ['Air filter', /^(engine |intake )?air filter/i],
   ['Spark plugs', /spark/i],
   ['Brake fluid', /brake fluid/i],
@@ -29,6 +47,7 @@ const BASICS: [string, RegExp][] = [
 
 function keepForCar(name: string, transmission: string, timingSystem: string): boolean {
   const n = name.toLowerCase();
+  if (n === 'timing belt or chain check') return true; // fits both kinds
   // Unknown timing keeps the belt item (a needless reminder beats a snapped belt).
   if (TIMING_BELT_NAMES.some((t) => n.includes(t))) return timingSystem !== 'chain';
   if (DSG_NAMES.some((t) => n.includes(t)))         return transmission === 'dsg';
@@ -118,15 +137,19 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
     // One-off first services ("Engine oil — Initial", 3,000 km) would repeat forever.
     .filter((s: any) => !s.name.toLowerCase().includes('initial'));
 
-  // A sourced schedule can still miss a basic every petrol car has (one manual never mentions
-  // spark plugs, another gives brake pads no interval). Fill it, labelled "Estimate".
-  if (sourced.length) {
-    const general = estimatedSchedule(draft.brand);
-    for (const [name, covered] of BASICS) {
-      if (rows.some((s: any) => covered.test(s.name))) continue;
-      const g = general.find((r) => r.name === name);
-      if (g) rows.push({ ...g, data_source: 'estimated' });
-    }
+  // A sourced schedule can still miss a basic (dealer sheets for Audi and VW skip tires and
+  // battery). Fill it, labelled "Estimate".
+  const general = estimatedSchedule(draft.brand);
+  for (const [name, covered] of BASICS) {
+    if (rows.some((s: any) => covered.test(s.name))) continue;
+    if (name === 'AC (cabin) filter' && NO_CABIN_FILTER.includes(`${draft.brand}|${draft.model}`)) continue;
+    const g = general.find((r) => r.name === name);
+    if (g) rows.push({ ...g, data_source: 'estimated' });
+  }
+  // "Engine Oil" alone (Audi, VW...): the filter is changed with it, so say so.
+  if (!rows.some((s: any) => /oil (& )?filter|& filter/i.test(s.name) && /oil/i.test(s.name) && !/cvt|dsg/i.test(s.name))) {
+    const oil = rows.findIndex((s: any) => /^engine oil( & inspection)?$/i.test(s.name));
+    if (oil >= 0) rows[oil] = { ...rows[oil], name: 'Engine oil & oil filter' };
   }
 
   // Toyota lists both a classic automatic and a CVT for Corolla and Yaris. We can't know which
@@ -137,8 +160,14 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
     const cvt = rows.findIndex((s: any) => s.name.toLowerCase() === 'cvt fluid');
     rows[cvt] = { ...rows[cvt], name: AUTO_FLUID };
   }
-  return rows
-    .filter((s: any) => keepForCar(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'))
+  const kept = rows.filter((s: any) => keepForCar(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'));
+  // Some manuals call the gearbox oil "lifetime" or skip it. Every car still gets a reminder.
+  if (!kept.some((s: any) => GEARBOX.test(s.name))) {
+    const manual = draft.transmission === 'manual';
+    const g = general.find((r) => r.name === (manual ? 'Manual transmission oil' : 'Transmission fluid (AT)'));
+    if (g) kept.push({ ...g, name: manual ? g.name : AUTO_FLUID, data_source: 'estimated' });
+  }
+  return kept
     .filter((s: any) => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .map((s: any) => {
       const oil = isEngineOilItem(s.name);

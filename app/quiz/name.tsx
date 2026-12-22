@@ -224,7 +224,7 @@ export default function QuizName() {
   // Last setup step (value-first order: car -> schedule -> sign in -> you -> trial).
   const handleNext = async () => {
     if (!isValid || saving) return;
-    if (!session?.user) { resetTo('/'); return; }
+    if (!session?.user) { resetTo('/auth?returning=1'); return; }
     setSaving(true);
     setSaveError(null);
     const { error: err } = await supabase.from('profiles').upsert({

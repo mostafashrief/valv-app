@@ -21,7 +21,7 @@ export default function SaveStep() {
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
-    if (!session?.user) { resetTo('/'); return; }
+    if (!session?.user) { resetTo('/auth'); return; }
     setError(null);
     const res = await savePendingCar(session.user.id);
     if ('error' in res) { setError(res.error); return; }

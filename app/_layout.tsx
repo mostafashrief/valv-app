@@ -33,6 +33,7 @@ import { QuizProvider } from '../lib/quiz-context';
 import { RevenueCatProvider, useRevenueCat } from '../lib/revenue-cat';
 import { colors } from '../constants/theme';
 import { router, useSegments } from 'expo-router';
+import { afterSignOut, resetTo } from '../lib/nav';
 import { routeAfterSignIn } from '../lib/post-auth';
 import { identifyUser, screen } from '../lib/analytics';
 
@@ -50,6 +51,7 @@ function AuthGate() {
   const screenPath = '/' + segments.filter((x) => !x.startsWith('(')).join('/');
   useEffect(() => { screen(screenPath); }, [screenPath]);
   const didRoute = useRef(false);
+  const hadSession = useRef(false);
 
   useEffect(() => {
     if (initializing) return;
@@ -62,12 +64,18 @@ function AuthGate() {
     if (!session) {
       // Not signed in: welcome, auth and the car setup (value-first: schedule before sign-in)
       // are open; everything else goes to welcome.
-      if (!inAuthGroup && !inOnboarding && segments[0] !== undefined && segments[0] !== 'index') {
-        router.replace('/');
+      // Signed out, or the session ran out: straight to sign-in. Never signed in: welcome.
+      const first = segments[0] as string | undefined;
+      if (!inAuthGroup && !inOnboarding && first !== undefined && first !== 'index' && first !== 'welcome') {
+        resetTo(hadSession.current ? afterSignOut.path : '/welcome');
       }
+      hadSession.current = false;
+      afterSignOut.path = '/auth?returning=1';
       didRoute.current = false;
       return;
     }
+
+    hadSession.current = true;
 
     // Signed in — figure out where to send them
     // Only reroute if we haven't already done so for this session, or they're

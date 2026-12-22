@@ -65,13 +65,20 @@ const GENERAL: EstimatedRow[] = [
   { name: 'Spark plugs', interval_km: 40000, interval_days: null },
   { name: 'Brake fluid', interval_km: 40000, interval_days: 730 },
   { name: 'Transmission fluid (AT)', interval_km: 80000, interval_days: null },
+  // Only shown for manual cars. Sourced manuals say 60,000 (heavy use) or 120,000 km: the earlier one,
+  // because a reminder that comes too late is the expensive mistake.
+  { name: 'Manual transmission oil', interval_km: 60000, interval_days: null },
   { name: 'Engine coolant', interval_km: 90000, interval_days: 2190 },
   { name: 'Timing belt or chain check', interval_km: 60000, interval_days: null },
-  { name: 'Drive belts check', interval_km: 30000, interval_days: null },
-  { name: 'Brake pads & discs check', interval_km: 10000, interval_days: null },
-  { name: 'Steering & suspension check', interval_km: 10000, interval_days: null },
-  { name: 'Tire pressure & wear check', interval_km: 10000, interval_days: null },
-  { name: 'Battery check', interval_km: 10000, interval_days: null },
+  { name: 'Drive belts check', interval_km: 30000, interval_days: 730 },
+  { name: 'Brake pads & discs check', interval_km: 10000, interval_days: 365 },
+  { name: 'Steering & suspension check', interval_km: 10000, interval_days: 365 },
+  // Yearly too: tires, brakes and batteries also age on a car that is barely driven.
+  { name: 'Tire pressure & wear check', interval_km: 10000, interval_days: 365 },
+  { name: 'Battery check', interval_km: 10000, interval_days: 365 },
+  { name: 'Wiper Blades', interval_km: null, interval_days: 365 },
+  // Hyundai's Middle East schedule: a bottle every 10,000 km or 12 months. Most brands don't ask for it.
+  { name: 'Fuel Injector Cleaner', interval_km: 10000, interval_days: 365 },
 ];
 
 // BMW and Mercedes: reference sheets in 03_Maintenance-Data/OEM-Booklets, early end of each range

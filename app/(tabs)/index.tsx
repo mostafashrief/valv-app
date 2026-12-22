@@ -22,7 +22,7 @@ import { calcItemStatus, sortByUrgency, toItem, type MaintenanceItemStatus } fro
 import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceStatus } from '../../types/car';
 import { Icon, CarIcon } from '../../components/Icon';
-import { displayItemName } from '../../lib/itemNames';
+import { displayItemName, isAdditive } from '../../lib/itemNames';
 
 const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   overdue: colors.overdue,
@@ -75,7 +75,7 @@ function ItemCard({ s, onPress, statusLabel }: {
         </View>
         <Text style={[styles.cardLine, s.status !== 'healthy' && { color: accent }]}>{s.overdueLine}</Text>
         <Text style={styles.cardMeta}>
-          <Text style={{ color: actionColor }}>{isInspect ? t('home.actionInspect') : t('home.actionReplace')}</Text>
+          <Text style={{ color: actionColor }}>{isInspect ? t('home.actionInspect') : isAdditive(s.item.name) ? t('home.actionAdd') : t('home.actionReplace')}</Text>
           {src ? `  ·  ${src.label}` : ''}
         </Text>
       </View>
