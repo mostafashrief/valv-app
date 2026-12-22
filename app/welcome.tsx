@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/Button';
 import { PartIcon } from '../components/PartIcon';
 import { displayItemName } from '../lib/itemNames';
-import { colors, radii, spacing, tracking, typography } from '../constants/theme';
+import { colors, radii, spacing, tracking, typography, textStart } from '../constants/theme';
 
 // What you get, shown instead of described: the same card you'll see on Home.
 function SampleCard() {
@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.engineBlack, justifyContent: 'space-between' },
   content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.lg },
   wordmark: {
+    ...textStart,
     fontFamily: 'ChakraPetch_700Bold',
     fontSize: 36,
     color: colors.orange,
@@ -75,6 +76,7 @@ const styles = StyleSheet.create({
   samplePart: { flex: 1, alignItems: 'center', gap: 4, backgroundColor: colors.background, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: 4 },
   samplePartText: { ...typography.body, color: colors.text, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   tagline: {
+    ...textStart,
     fontFamily: 'ChakraPetch_700Bold',
     fontSize: 30,
     color: colors.iconWhite,

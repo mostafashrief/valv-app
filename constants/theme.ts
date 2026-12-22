@@ -8,7 +8,8 @@ export const tracking = (n: number) => (I18nManager.isRTL ? 0 : n);
 // Arabic for Text, but not inside a TextInput. Browsers align by themselves, so none of this
 // shows in the web preview: check it on a phone.
 const arabicPhone = I18nManager.isRTL && Platform.OS !== 'web';
-const textStart = arabicPhone ? { textAlign: 'left' as const } : null;
+/** For Text styles that don't use typography. */
+export const textStart = arabicPhone ? { textAlign: 'left' as const } : null;
 /** Spread LAST in every TextInput style (after typography). */
 export const inputStart = arabicPhone ? { textAlign: 'right' as const } : null;
 
