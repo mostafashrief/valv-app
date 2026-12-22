@@ -134,12 +134,6 @@
     "logService": "Record a service",
     "logTitle": "Record a service",
     "doneAtKm": "Odometer at the service (km)",
-    "doneAtDate": "Date (day / month / year)",
-    "cost": "Cost (EGP, optional)",
-    "notes": "Notes (optional)",
-    "odometerPlaceholder": "e.g. 40,000",
-    "costPlaceholder": "e.g. 1,850",
-    "notesPlaceholder": "Brand, workshop, anything worth remembering",
     "photoPermissionTitle": "We need your photos for this",
     "photoPermission": "Allow photo access so you can add the receipt.",
     "uploadFailed": "The photo didn't upload",
@@ -321,7 +315,6 @@
     "periodYear": "This year",
     "periodLastYear": "Last year",
     "periodAll": "All time",
-    "kmNotLogged": "km not recorded",
     "lastChanged": "Last: {{date}}"
   },
   "booklet": {
@@ -362,7 +355,6 @@
     "lastPaid": "You paid EGP {{amount}} last time",
     "logAll": "I did this",
     "logTitle": "Record this service",
-    "kmLabel": "Odometer at the service (km)",
     "costLabel": "Total paid (EGP, optional)",
     "costPlaceholder": "e.g. 1,850"
   },
@@ -430,5 +422,18 @@
     "retake": "Retake",
     "skipSide": "Skip this side",
     "openSettings": "Allow the camera"
+  },
+  "service": {
+    "receipt": "Add the receipt",
+    "reading": "Reading the receipt…",
+    "workshop": "Where was it done? (optional)",
+    "workshopExample": "Workshop or dealer name",
+    "parts": "What was used? (optional)",
+    "found": "What did they find? (optional)",
+    "example_oil": "e.g. Shell Helix 5W-30, 4 L",
+    "example_tires": "e.g. Michelin 205/55 R16",
+    "example_battery": "e.g. Varta 70 Ah, 1-year warranty",
+    "example_part": "e.g. Bosch, original part",
+    "example_check": "e.g. Front pads at 40%, change next visit"
   }
 }

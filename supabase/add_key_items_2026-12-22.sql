@@ -1,4 +1,4 @@
--- NOT APPLIED. Adds the key items (founder list, 22 Dec 2026) that cars saved before build 27 lack.
+-- APPLIED 22 Dec 2026 (founder OK): 18 rows on 4 cars; the fifth car had been deleted. Adds the key items (founder list, 22 Dec 2026) that cars saved before build 27 lack.
 -- Only adds rows; skips any item the car already has.
 insert into maintenance_items (car_id, name, interval_km, interval_days, last_done_at_km, last_done_at, source)
 select v.* from (values

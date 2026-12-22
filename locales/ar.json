@@ -138,12 +138,6 @@
     "logService": "سجّل صيانة",
     "logTitle": "سجّل صيانة",
     "doneAtKm": "العداد وقت الصيانة (كم)",
-    "doneAtDate": "التاريخ (يوم / شهر / سنة)",
-    "cost": "التكلفة (جنيه، اختياري)",
-    "notes": "ملاحظات (اختياري)",
-    "odometerPlaceholder": "مثلًا 40,000",
-    "costPlaceholder": "مثلًا 1,850",
-    "notesPlaceholder": "الماركة، المركز، أي حاجة تحب تفتكرها",
     "photoPermissionTitle": "محتاجين إذن الصور",
     "photoPermission": "اسمح بالوصول للصور عشان تضيف الفاتورة.",
     "uploadFailed": "الصورة مترفعتش",
@@ -329,7 +323,6 @@
     "periodYear": "السنة دي",
     "periodLastYear": "السنة اللي فاتت",
     "periodAll": "كله",
-    "kmNotLogged": "العداد مش متسجل",
     "lastChanged": "آخر مرة: {{date}}"
   },
   "booklet": {
@@ -382,9 +375,8 @@
     "lastPaid": "دفعت {{amount}} جنيه آخر مرة",
     "logAll": "عملتها",
     "logTitle": "سجّل الصيانة دي",
-    "kmLabel": "العداد وقت الصيانة (كم)",
     "costLabel": "دفعت كام؟ (جنيه، اختياري)",
-    "costPlaceholder": "مثلًا 1,850"
+    "costPlaceholder": "1,850"
   },
   "trial": {
     "day_zero": "{{count}} يوم",
@@ -420,7 +412,7 @@
     "day": "يوم",
     "month": "شهر",
     "year": "سنة",
-    "kmPlaceholder": "مثلًا 40,000",
+    "kmPlaceholder": "40,000",
     "pickOne": "اختار اللي اتعمل الأول.",
     "addPast": "ضيف صيانة قديمة",
     "dateHint": "ناسي اليوم أو الشهر؟ السنة كفاية.",
@@ -466,5 +458,18 @@
     "retake": "صوّر تاني",
     "skipSide": "عدّي الجنب ده",
     "openSettings": "اسمح بالكاميرا"
+  },
+  "service": {
+    "receipt": "ضيف الفاتورة",
+    "reading": "بنقرا الفاتورة…",
+    "workshop": "اتعملت فين؟ (اختياري)",
+    "workshopExample": "اسم المركز أو التوكيل",
+    "parts": "ركّبت إيه؟ (اختياري)",
+    "found": "لقوا إيه؟ (اختياري)",
+    "example_oil": "مثلًا Shell Helix 5W-30، 4 لتر",
+    "example_tires": "مثلًا Michelin 205/55 R16",
+    "example_battery": "مثلًا Varta 70 أمبير، ضمان سنة",
+    "example_part": "مثلًا Bosch، قطعة أصلية",
+    "example_check": "مثلًا التيل الأمامي 40%، يتغير المرة الجاية"
   }
 }

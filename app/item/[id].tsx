@@ -2,18 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
-  TextInput, Alert, Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import { useTranslation } from 'react-i18next';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
-import { temporaryPhotoUrl } from '../../lib/photos';
 import { KeyboardSheet } from '../../components/KeyboardScreen';
-import { DateFields, EMPTY_DATE, formatDate, isoToParts, toIsoDate, type DateParts } from '../../components/DateFields';
+import { formatDate, isoToParts, toParts } from '../../components/DateFields';
+import { EMPTY_SERVICE, ServiceFields, readService, type ServiceDraft } from '../../components/ServiceFields';
 import { PartIcon } from '../../components/PartIcon';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
@@ -22,13 +20,10 @@ import { applyLatestRecords } from '../../lib/service-records';
 import { intervalLabel } from '../../lib/duration';
 import { Button } from '../../components/Button';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
-import { parseUserInt, toLatinDigits } from '../../lib/numbers';
-import { BackChevron, Icon } from '../../components/Icon';
+import { parseUserInt } from '../../lib/numbers';
+import { BackChevron } from '../../components/Icon';
 import { displayItemName } from '../../lib/itemNames';
 import { OIL_REMIND_CHOICES, OIL_SOURCE, isEngineOilItem } from '../../lib/oil';
-
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const PARSE_RECEIPT_FN = `${SUPABASE_URL}/functions/v1/parse-receipt`;
 
 const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   overdue: colors.overdue,
@@ -46,6 +41,7 @@ interface ServiceLog {
   done_at_km: number | null;
   done_at: string;
   cost_egp: number | null;
+  workshop?: string | null;
   notes: string | null;
   receipt_url: string | null;
 }
@@ -63,13 +59,8 @@ export default function ItemDetail() {
   // Log modal
   const [logVisible, setLogVisible] = useState(false);
   const [editingLogId, setEditingLogId] = useState<string | null>(null);
-  const [doneAtKm, setDoneAtKm] = useState('');
-  const [doneAtDate, setDoneAtDate] = useState<DateParts>(EMPTY_DATE);
-  const [costEgp, setCostEgp] = useState('');
-  const [notes, setNotes] = useState('');
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);   // photo just picked, on this phone
-  const [receiptPath, setReceiptPath] = useState<string | null>(null); // saved photo, in private storage
-  const [parsing, setParsing] = useState(false);
+  const [draft, setDraft] = useState<ServiceDraft>(EMPTY_SERVICE);
+  const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -93,118 +84,29 @@ export default function ItemDetail() {
 
   const openLog = (existing?: ServiceLog) => {
     setEditingLogId(existing?.id ?? null);
-    setDoneAtKm(existing?.done_at_km != null ? String(existing.done_at_km) : String(activeCar?.current_mileage_km ?? ''));
-    setDoneAtDate(isoToParts(existing ? existing.done_at.split('T')[0] : new Date().toISOString().split('T')[0]));
-    setCostEgp(existing?.cost_egp != null ? String(existing.cost_egp) : '');
-    setNotes(existing?.notes ?? '');
-    setReceiptUri(null);
-    setReceiptPath(existing?.receipt_url ?? null);
+    setDraft(existing ? {
+      km: existing.done_at_km != null ? String(existing.done_at_km) : '',
+      date: isoToParts(existing.done_at),
+      cost: existing.cost_egp != null ? String(existing.cost_egp) : '',
+      workshop: existing.workshop ?? '',
+      notes: existing.notes ?? '',
+      receiptPath: existing.receipt_url ?? null,
+    } : { ...EMPTY_SERVICE, km: String(activeCar?.current_mileage_km ?? ''), date: toParts() });
     setLogVisible(true);
-  };
-
-  // ── Receipt upload + AI parse ─────────────────────────────────────────────
-  const pickAndParseReceipt = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert(t('itemDetail.photoPermissionTitle'), t('itemDetail.photoPermission')); return; }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.7,
-    });
-    if (result.canceled || !result.assets[0]) return;
-
-    const asset = result.assets[0];
-    setReceiptUri(asset.uri);
-    setParsing(true);
-    let saved = false;
-
-    try {
-      const rawExt = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
-      const ext = rawExt === 'jpg' ? 'jpeg' : rawExt; // "image/jpg" is not a valid MIME type
-      const { data: { session: s } } = await supabase.auth.getSession();
-      // Scoped to the user's folder so receipts never collide or mix between accounts.
-      const path = `${s?.user.id ?? 'anon'}/receipts/${Date.now()}.${rawExt}`;
-      const uploadRes = await FileSystem.uploadAsync(
-        `${SUPABASE_URL}/storage/v1/object/receipts/${path}`,
-        asset.uri,
-        {
-          httpMethod: 'POST',
-          uploadType: FileSystem.FileSystemUploadType.MULTIPART,
-          fieldName: 'file',
-          mimeType: `image/${ext}`,
-          headers: { Authorization: `Bearer ${s?.access_token}` },
-        }
-      );
-      if (uploadRes.status >= 400) throw new Error(uploadRes.body);
-
-      setReceiptPath(path);
-      saved = true;
-      const imageUrl = await temporaryPhotoUrl(path);
-      if (!imageUrl) throw new Error('no photo link');
-
-      // Call AI parse function
-      const res = await fetch(PARSE_RECEIPT_FN, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${s?.access_token}`,
-        },
-        body: JSON.stringify({ image_url: imageUrl }),
-      });
-
-      if (!res.ok) throw new Error(`parse ${res.status}`);
-      {
-        const parsed = await res.json();
-        // Saved but unreadable used to look like nothing happened.
-        if (!parsed.done_at_km && !parsed.done_at_date && !parsed.cost_egp) throw new Error('nothing read');
-        if (parsed.done_at_km) setDoneAtKm(String(parsed.done_at_km));
-        if (parsed.done_at_date) setDoneAtDate(isoToParts(parsed.done_at_date));
-        if (parsed.cost_egp) setCostEgp(String(parsed.cost_egp));
-        if (parsed.notes) setNotes(parsed.notes);
-      }
-    } catch (err) {
-      console.error('[receipt] upload/parse failed:', err);
-      Alert.alert(
-        saved ? t('itemDetail.receiptSavedTitle') : t('itemDetail.uploadFailed'),
-        saved ? t('itemDetail.uploadFailedMessage') : t('itemDetail.uploadRetry'),
-      );
-    } finally {
-      setParsing(false);
-    }
   };
 
   // ── Save service log ──────────────────────────────────────────────────────
   const saveLog = async () => {
     if (!item || !activeCar) return;
-    const km = doneAtKm ? parseUserInt(doneAtKm) : null;
-    const cost = costEgp ? parseFloat(toLatinDigits(costEgp).replace(/[,\s]/g, '')) : null;
-
-    if (km !== null && isNaN(km)) { Alert.alert(t('home.mileageInvalid')); return; }
-    if (cost !== null && (isNaN(cost) || cost < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
-
-    const logDate = toIsoDate(doneAtDate);
-    if (!logDate) {
-      Alert.alert(t('itemDetail.invalidDate'));
-      return;
-    }
-    if (new Date(logDate).getTime() > Date.now() + 86_400_000) {
-      Alert.alert(t('itemDetail.futureDate'));
-      return;
-    }
+    const details = readService(draft, t, false);
+    if (!details) return;
+    const km = details.done_at_km;
 
     setSaving(true);
 
-    const logPayload = {
-      done_at_km: km,
-      done_at: logDate,
-      cost_egp: cost,
-      notes: notes || null,
-      receipt_url: receiptPath,
-    };
-
     const logOp = editingLogId
-      ? supabase.from('service_logs').update(logPayload).eq('id', editingLogId)
-      : supabase.from('service_logs').insert({ ...logPayload, car_id: activeCar.id, item_id: item.id });
+      ? supabase.from('service_logs').update(details).eq('id', editingLogId)
+      : supabase.from('service_logs').insert({ ...details, car_id: activeCar.id, item_id: item.id });
 
     const { error: logErr } = await logOp;
     if (logErr) { setSaving(false); Alert.alert(t('errors.generic'), logErr.message); return; }
@@ -220,7 +122,7 @@ export default function ItemDetail() {
 
     setSaving(false);
     if (itemErr) { Alert.alert(t('errors.generic'), itemErr); return; }
-    track('service_logged', { via: 'item', items: 1, has_cost: cost != null, has_receipt: !!receiptPath, edit: !!editingLogId });
+    track('service_logged', { via: 'item', items: 1, has_cost: details.cost_egp != null, has_receipt: !!details.receipt_url, has_workshop: !!details.workshop, edit: !!editingLogId });
     setLogVisible(false);
     loadData();
     reloadCars();
@@ -359,6 +261,7 @@ export default function ItemDetail() {
                   </Pressable>
                 </View>
               </View>
+              {log.workshop && <Text style={styles.logPlace}>{log.workshop}</Text>}
               {log.notes && <Text style={styles.logNotes}>{log.notes}</Text>}
               {log.receipt_url && (
                 <PrivatePhoto path={log.receipt_url} style={styles.receiptThumb} />
@@ -380,63 +283,18 @@ export default function ItemDetail() {
         subtitle={editingLogId ? t('itemDetail.editTitle') : t('itemDetail.logTitle')}
         footer={
           <>
-              <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
-                <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable style={styles.saveBtn} onPress={saveLog} disabled={saving}>
-                <Text style={styles.saveText}>{saving ? t('common.loading') : t('common.save')}</Text>
-              </Pressable>
+            <Button label={t('common.cancel')} variant="ghost" onPress={() => setLogVisible(false)} style={{ flex: 1 }} />
+            <Button label={t('common.save')} onPress={saveLog} loading={saving || reading} style={{ flex: 2 }} />
           </>
         }
       >
-            <Text style={styles.fieldLabel}>{t('itemDetail.doneAtKm')}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={doneAtKm}
-              onChangeText={setDoneAtKm}
-              keyboardType="numeric"
-              placeholder={t('itemDetail.odometerPlaceholder')}
-              placeholderTextColor={colors.textMuted}
-            />
-
-            <Text style={styles.fieldLabel}>{t('itemDetail.doneAtDate')}</Text>
-            <DateFields value={doneAtDate} onChange={setDoneAtDate} />
-
-            <Text style={styles.fieldLabel}>{t('itemDetail.cost')}</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={costEgp}
-              onChangeText={setCostEgp}
-              keyboardType="numeric"
-              placeholder={t('itemDetail.costPlaceholder')}
-              placeholderTextColor={colors.textMuted}
-            />
-
-            <Text style={styles.fieldLabel}>{t('itemDetail.notes')}</Text>
-            <TextInput
-              style={[styles.fieldInput, { height: 72, textAlignVertical: 'top' }]}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder={t('itemDetail.notesPlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              multiline
-            />
-
-            {/* Receipt upload */}
-            <Pressable style={styles.receiptBtn} onPress={pickAndParseReceipt} disabled={parsing}>
-              {parsing ? (
-                <ActivityIndicator color={colors.orange} size="small" />
-              ) : receiptUri ? (
-                <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
-              ) : receiptPath ? (
-                <PrivatePhoto path={receiptPath} style={styles.receiptPreview} />
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Icon name="paperclip" size={16} color={colors.orange} />
-                  <Text style={styles.receiptBtnText}>{t('addService.receiptUpload')}</Text>
-                </View>
-              )}
-            </Pressable>
+        <ServiceFields
+          value={draft}
+          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          onBusy={setReading}
+          names={[item.name]}
+          carId={activeCar?.id ?? ''}
+        />
       </KeyboardSheet>
     </SafeAreaView>
   );
@@ -498,41 +356,9 @@ const styles = StyleSheet.create({
   oilBtnText: { ...typography.label, color: colors.orange, fontSize: 12 },
   editBtn: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
   editBtnText: { ...typography.label, color: colors.textMuted, fontSize: 11 },
+  logPlace: { ...typography.body, color: colors.text, fontSize: 14, marginTop: 4 },
   logNotes: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 4 },
   receiptThumb: { width: '100%', height: 120, borderRadius: radii.sm, marginTop: 8 },
 
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-
-  fieldLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
-  fieldInput: {
-    ...typography.body,
-    color: colors.text,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.border,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  receiptBtn: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-    borderRadius: radii.md,
-    padding: spacing.md,
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-    minHeight: 56,
-    justifyContent: 'center',
-  },
-  receiptBtnText: { ...typography.body, color: colors.textMuted },
-  receiptPreview: { width: '100%', height: 140, borderRadius: radii.sm },
-  cancelBtn: {
-    flex: 1, borderWidth: 1, borderColor: colors.border,
-    borderRadius: radii.pill, paddingVertical: spacing.md, alignItems: 'center',
-  },
-  cancelText: { ...typography.button, color: colors.textMuted },
-  saveBtn: {
-    flex: 1, backgroundColor: colors.orange,
-    borderRadius: radii.pill, paddingVertical: spacing.md, alignItems: 'center',
-  },
-  saveText: { ...typography.button, color: colors.espresso },
 });

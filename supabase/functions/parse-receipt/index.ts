@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
   "done_at_km": <odometer/mileage as integer, or null>,
   "done_at_date": <"YYYY-MM-DD", or null>,
   "cost_egp": <total amount as number, or null>,
-  "notes": <one-line summary of what was done, max 80 chars, or null>
+  "workshop": <name of the garage, dealer or shop as printed, max 60 chars, or null>,
+  "notes": <the parts and oil used with brand, grade or size as printed, max 120 chars, or null>
 }`,
           },
         ],

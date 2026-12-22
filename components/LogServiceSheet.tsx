@@ -1,25 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/analytics';
 import { displayItemName } from '../lib/itemNames';
 import { getItemAction } from '../lib/maintenance';
 import { applyLatestRecords } from '../lib/service-records';
-import { parseUserInt, toLatinDigits } from '../lib/numbers';
 import type { Car } from '../lib/car-context';
 import { Button } from './Button';
-import { DateFields, EMPTY_DATE, toIsoDate, toParts, type DateParts } from './DateFields';
+import { toParts } from './DateFields';
 import { Icon } from './Icon';
 import { KeyboardSheet } from './KeyboardScreen';
 import { PartIcon } from './PartIcon';
+import { EMPTY_SERVICE, ServiceFields, readService, type ServiceDraft } from './ServiceFields';
 import { colors, radii, spacing, typography } from '../constants/theme';
 
 export interface LoggableItem { id: string; name: string }
 
 /**
  * One form for every garage visit, today's or a past one: tap the parts that were done,
- * then km, date and the total paid. Used by Home ("Log this service") and Records.
+ * then the details. Used by Home ("Log this service") and Records.
  */
 export function LogServiceSheet({ visible, onClose, onSaved, car, items, preselected = [], via }: {
   visible: boolean;
@@ -32,18 +32,15 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
 }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<string[]>([]);
-  const [km, setKm] = useState('');
-  const [date, setDate] = useState<DateParts>(toParts());
-  const [cost, setCost] = useState('');
+  const [draft, setDraft] = useState<ServiceDraft>(EMPTY_SERVICE);
+  const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setPicked(preselected);
-    setKm(preselected.length ? String(car.current_mileage_km) : '');
     // "Log this service" is today; a past one must not silently get today's date.
-    setDate(preselected.length ? toParts() : EMPTY_DATE);
-    setCost('');
+    setDraft(preselected.length ? { ...EMPTY_SERVICE, km: String(car.current_mileage_km), date: toParts() } : EMPTY_SERVICE);
   }, [visible]);
 
   // Picked ones first, then parts that get changed, then checks.
@@ -55,24 +52,17 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
 
   const save = async () => {
     if (!picked.length) { Alert.alert(t('log.pickOne')); return; }
-    const doneKm = parseUserInt(km);
-    if (Number.isNaN(doneKm) || doneKm < 0) { Alert.alert(t('home.mileageInvalid')); return; }
-    const iso = toIsoDate(date);
-    if (!iso) { Alert.alert(t(date.y ? 'itemDetail.invalidDate' : 'log.yearNeeded')); return; }
-    if (new Date(iso).getTime() > Date.now() + 86_400_000) { Alert.alert(t('itemDetail.futureDate')); return; }
-    const total = cost ? parseFloat(toLatinDigits(cost).replace(/[,\s٬]/g, '').replace('٫', '.')) : null;
-    if (total != null && (Number.isNaN(total) || total < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
+    const details = readService(draft, t, true);
+    if (!details) return;
+    const doneKm = details.done_at_km!;
 
     setSaving(true);
     const { error } = await supabase.from('service_logs').insert(picked.map((id, i) => ({
       car_id: car.id,
       item_id: id,
-      done_at_km: doneKm,
-      done_at: iso,
+      ...details,
       // The visit total sits on the first part, so sums are right.
-      cost_egp: i === 0 ? total : null,
-      notes: null,
-      receipt_url: null,
+      cost_egp: i === 0 ? details.cost_egp : null,
     })));
     if (error) { setSaving(false); Alert.alert(t('errors.generic'), error.message); return; }
 
@@ -83,7 +73,7 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
     }
     setSaving(false);
     if (itemErr) { Alert.alert(t('errors.generic'), itemErr); return; }
-    track('service_logged', { via, items: picked.length, has_cost: total != null });
+    track('service_logged', { via, items: picked.length, has_cost: details.cost_egp != null, has_receipt: !!details.receipt_url, has_workshop: !!details.workshop });
     onClose();
     onSaved();
   };
@@ -97,7 +87,7 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
       footer={
         <>
           <Button label={t('common.cancel')} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
-          <Button label={t('common.save')} onPress={save} loading={saving} style={{ flex: 2 }} />
+          <Button label={t('common.save')} onPress={save} loading={saving || reading} style={{ flex: 2 }} />
         </>
       }
     >
@@ -120,18 +110,14 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
           );
         })}
       </View>
-      <Text style={styles.label}>{t('next.kmLabel')}</Text>
-      <TextInput
-        style={styles.input} value={km} onChangeText={setKm} keyboardType="number-pad" maxLength={9}
-        placeholder={t('log.kmPlaceholder')} placeholderTextColor={colors.steel}
-      />
-      <Text style={styles.label}>{t('log.date')}</Text>
-      <DateFields value={date} onChange={setDate} />
-      {!preselected.length && <Text style={styles.hint}>{t('log.dateHint')}</Text>}
-      <Text style={styles.label}>{t('next.costLabel')}</Text>
-      <TextInput
-        style={styles.input} value={cost} onChangeText={setCost} keyboardType="decimal-pad" maxLength={12}
-        placeholder={t('next.costPlaceholder')} placeholderTextColor={colors.steel}
+      <View style={{ height: spacing.md }} />
+      <ServiceFields
+        value={draft}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+        onBusy={setReading}
+        names={items.filter((i) => picked.includes(i.id)).map((i) => i.name)}
+        carId={car.id}
+        past={!preselected.length}
       />
     </KeyboardSheet>
   );
@@ -147,9 +133,4 @@ const styles = StyleSheet.create({
   },
   partOn: { borderColor: colors.orange },
   partText: { ...typography.body, color: colors.text, fontSize: 13, lineHeight: 17, flex: 1 },
-  hint: { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: 6 },
-  input: {
-    backgroundColor: colors.background, color: colors.text, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border,
-    paddingVertical: 12, paddingHorizontal: spacing.md, fontSize: 18, fontFamily: 'SpaceMono_400Regular',
-  },
 });

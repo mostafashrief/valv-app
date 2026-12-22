@@ -26,6 +26,7 @@ interface ServiceLog {
   done_at_km: number | null;
   done_at: string;
   cost_egp: number | null;
+  workshop: string | null;
   notes: string | null;
   receipt_url: string | null;
   item_name: string;
@@ -38,6 +39,11 @@ interface Visit {
   date: string;
   logs: ServiceLog[];
   totalCost: number;
+}
+
+/** A detail every part of the visit shares is shown once, under the list. */
+function shared(logs: ServiceLog[], key: 'notes' | 'receipt_url' | 'workshop'): string | null {
+  return logs.every((l) => l[key] === logs[0][key]) ? logs[0][key] : null;
 }
 
 function filterByPeriod(logs: ServiceLog[], period: Period): ServiceLog[] {
@@ -102,6 +108,7 @@ export default function Records() {
       done_at_km: r.done_at_km,
       done_at: r.done_at,
       cost_egp: r.cost_egp,
+      workshop: r.workshop ?? null,
       notes: r.notes,
       receipt_url: r.receipt_url,
       item_name: r.maintenance_items?.name ?? t('records.service'),
@@ -223,6 +230,11 @@ export default function Records() {
         {/* Visits, newest first */}
         {groups.map((group) => {
           const isOpen = expanded.has(group.key);
+          const place = shared(group.logs, 'workshop');
+          const notes = shared(group.logs, 'notes');
+          const receipt = shared(group.logs, 'receipt_url');
+          // One total for the visit sits in its header; prices per part only when there are several.
+          const priced = group.logs.filter((l) => l.cost_egp != null).length > 1;
           return (
             <View key={group.key} style={styles.milestoneWrap}>
               <Pressable
@@ -231,7 +243,7 @@ export default function Records() {
               >
                 <View style={styles.milestoneLeft}>
                   <View style={styles.milestoneDot} />
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.milestoneKm}>
                       {group.km == null ? t('records.noKm') : t('records.atKm', { km: group.km.toLocaleString('en-US') })}
                     </Text>
@@ -240,6 +252,7 @@ export default function Records() {
                       {' · '}
                       {formatDate(group.date)}
                     </Text>
+                    {place && <Text style={styles.milestonePlace} numberOfLines={1}>{place}</Text>}
                   </View>
                 </View>
                 <View style={styles.milestoneRight}>
@@ -259,28 +272,19 @@ export default function Records() {
                       <View style={styles.logTop}>
                         <PartIcon name={log.item_name} size={32} bare />
                         <Text style={styles.logName}>{displayItemName(log.item_name)}</Text>
-                        {log.cost_egp != null
-                          ? <Text style={styles.logCost}>{egp(log.cost_egp)}</Text>
-                          : <Text style={styles.logCostNone}>—</Text>
-                        }
+                        {priced && log.cost_egp != null && <Text style={styles.logCost}>{egp(log.cost_egp)}</Text>}
                       </View>
-                      <View style={styles.logMeta}>
-                        <Text style={styles.logDetail}>
-                          {log.done_at_km != null
-                            ? `${log.done_at_km.toLocaleString('en-US')} ${t('common.km')}`
-                            : t('records.kmNotLogged')}
-                          {' · '}
-                          {formatDate(log.done_at)}
-                        </Text>
-                      </View>
-                      {log.notes ? (
-                        <Text style={styles.logNotes}>{log.notes}</Text>
-                      ) : null}
-                      {log.receipt_url ? (
-                        <PrivatePhoto path={log.receipt_url} style={styles.receiptThumb} />
-                      ) : null}
+                      {!place && log.workshop ? <Text style={styles.logNotes}>{log.workshop}</Text> : null}
+                      {!notes && log.notes ? <Text style={styles.logNotes}>{log.notes}</Text> : null}
+                      {!receipt && log.receipt_url ? <PrivatePhoto path={log.receipt_url} style={styles.receiptThumb} /> : null}
                     </View>
                   ))}
+                  {(notes || receipt) && (
+                    <View style={styles.logCard}>
+                      {notes && <Text style={[styles.logNotes, { marginTop: 0 }]}>{notes}</Text>}
+                      {receipt && <PrivatePhoto path={receipt} style={styles.receiptThumb} />}
+                    </View>
+                  )}
                 </View>
               )}
             </View>
@@ -378,6 +382,7 @@ const styles = StyleSheet.create({
   },
   milestoneKm:   { ...typography.mono, color: colors.text, fontSize: 15, fontWeight: '700' },
   milestoneMeta: { ...typography.label, color: colors.textMuted, fontSize: 11, marginTop: 2 },
+  milestonePlace: { ...typography.body, color: colors.text, fontSize: 13, marginTop: 2 },
   milestoneRight:{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   milestoneCost: { ...typography.mono, color: colors.orange, fontSize: 13, fontWeight: '700' },
 
@@ -399,9 +404,6 @@ const styles = StyleSheet.create({
   },
   logName:          { ...typography.body, color: colors.text, fontWeight: '600', flex: 1, marginRight: spacing.sm },
   logCost:          { ...typography.mono, color: colors.text, fontSize: 13, fontWeight: '700' },
-  logCostNone:      { ...typography.mono, color: colors.textMuted, fontSize: 13 },
-  logMeta:          { gap: 2 },
-  logDetail:        { ...typography.label, color: colors.textMuted, fontSize: 11 },
   logNotes:         { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: spacing.sm, lineHeight: 18 },
   receiptThumb:     { width: '100%', height: 120, borderRadius: radii.sm, marginTop: spacing.sm },
 });
