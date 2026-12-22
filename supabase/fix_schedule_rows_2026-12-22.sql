@@ -1,4 +1,4 @@
--- NOT APPLIED YET: needs founder OK. Corrects intervals in maintenance_schedules (no deletes).
+-- APPLIED 2026-12-22 with founder OK (33 rows). Corrects intervals in maintenance_schedules (no deletes).
 begin;
 -- 1) Brake pads: the interval was only written in the notes ("Inspect every 20,000 km")
 update maintenance_schedules set name = 'Brake pads & discs check', interval_km = 20000
