@@ -15,7 +15,7 @@ import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, inputStart, radii, spacing, typography } from '../../constants/theme';
 import { parseUserInt } from '../../lib/numbers';
 
 // Saved in English (one spelling per city in the data), shown and searchable in both languages.
@@ -378,6 +378,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     fontSize: 16,
+    ...inputStart,
   },
 
   chips:    { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

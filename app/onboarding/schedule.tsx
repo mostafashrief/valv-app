@@ -11,13 +11,16 @@ import { Icon } from '../../components/Icon';
 import { useAuth } from '../../lib/auth-context';
 import { useCar } from '../../lib/car-context';
 import { useOnboarding } from '../../lib/onboarding-context';
-import { PartIcon } from '../../components/PartIcon';
+import { PartIcon, byFamiliarity } from '../../components/PartIcon';
 import { displayItemName } from '../../lib/itemNames';
 import {
   buildSchedule, itemsAtLastService, lastServiceKm, nextService, savePendingCar, setPendingCar,
   type ScheduleItem,
 } from '../../lib/schedule';
 import { colors, radii, spacing, typography } from '../../constants/theme';
+
+/** The setup screen opens on this many parts, best known first; the rest is one tap away. */
+const SHOWN = 12;
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -34,6 +37,7 @@ export default function ScheduleReveal() {
   const [notDone, setNotDone] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const km = draft.mileageKm ?? 0;
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function ScheduleReveal() {
 
   const lastItems = useMemo(() => (items ? itemsAtLastService(items, km) : []), [items, km]);
   const next = useMemo(() => (items ? nextService(items, km) : null), [items, km]);
+  const tracked = useMemo(() => [...(items ?? [])].sort((a, b) => byFamiliarity(a.name, b.name)), [items]);
   const sourceLine = useMemo(() => {
     const tags = (items ?? []).map((i) => i.source).filter((s) => s !== 'oil');
     if (tags.some((s) => s.startsWith('manual:'))) return t('home.sourceManual', { brand: draft.brand });
@@ -130,6 +135,27 @@ export default function ScheduleReveal() {
           </View>
         )}
 
+        {/* Everything we track, before the question about the last service: that list only holds what
+            was due then, and it read as "the app doesn't track my battery". */}
+        {items.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('reveal.tracked', { count: items.length })}</Text>
+            <View style={styles.grid}>
+              {(showAll ? tracked : tracked.slice(0, SHOWN)).map((i) => (
+                <View key={i.name} style={styles.part}>
+                  <PartIcon name={i.name} size={30} bare />
+                  <Text style={styles.partText} numberOfLines={2}>{displayItemName(i.name)}</Text>
+                </View>
+              ))}
+            </View>
+            {!showAll && tracked.length > SHOWN && (
+              <Pressable onPress={() => setShowAll(true)} style={styles.showAll} accessibilityRole="button">
+                <Text style={styles.showAllText}>{t('reveal.showAll', { count: tracked.length })}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {lastItems.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('reveal.lastTitle', { km: fmt(lastServiceKm(km)) })}</Text>
@@ -153,15 +179,10 @@ export default function ScheduleReveal() {
           </View>
         )}
 
-        {items.length === 0 ? (
+        {items.length === 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('reveal.emptyTitle')}</Text>
             <Text style={styles.muted}>{t('reveal.emptySub')}</Text>
-          </View>
-        ) : (
-          <View style={styles.trackedRow}>
-            <Icon name="check" size={16} color={colors.healthy} />
-            <Text style={styles.trackedText}>{t('reveal.tracked', { count: items.length })}</Text>
           </View>
         )}
         {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
@@ -190,7 +211,7 @@ const styles = StyleSheet.create({
   muted: { ...typography.body, color: colors.textMuted, fontSize: 14, marginTop: 2 },
   nextCard: {
     marginTop: spacing.lg, backgroundColor: colors.surface, borderRadius: radii.lg,
-    padding: spacing.lg, borderLeftWidth: 4, borderLeftColor: colors.orange,
+    padding: spacing.lg, borderStartWidth: 4, borderStartColor: colors.orange,
   },
   nextLabel: { ...typography.label, color: colors.textMuted },
   nextKm: { ...typography.title, color: colors.text, fontSize: 34, marginTop: 4 },
@@ -205,8 +226,14 @@ const styles = StyleSheet.create({
   checkText: { ...typography.body, color: colors.text, flex: 1 },
   overdueChip: { alignSelf: 'flex-start', marginTop: spacing.sm, backgroundColor: colors.overdue + '22', borderRadius: radii.pill, paddingVertical: 4, paddingHorizontal: 12 },
   overdueText: { ...typography.label, color: colors.overdue, fontSize: 12 },
-  trackedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
-  trackedText: { ...typography.body, color: colors.textMuted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm, marginTop: spacing.md },
+  part: {
+    width: '48.7%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    backgroundColor: colors.surface, borderRadius: radii.md, paddingHorizontal: spacing.sm, paddingVertical: 6,
+  },
+  partText: { ...typography.body, color: colors.text, fontSize: 13, lineHeight: 17, flex: 1 },
+  showAll: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: spacing.xs },
+  showAllText: { ...typography.button, color: colors.orange, fontSize: 14 },
   error: { ...typography.body, color: colors.overdue, marginTop: spacing.md },
   footer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm },
   hint: { ...typography.body, color: colors.textMuted, fontSize: 13, textAlign: 'center' },

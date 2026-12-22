@@ -12,7 +12,7 @@ import { temporaryPhotoUrl } from '../lib/photos';
 import { DateFields, EMPTY_DATE, isoToParts, toIsoDate, type DateParts } from './DateFields';
 import { Icon } from './Icon';
 import { PrivatePhoto } from './PrivatePhoto';
-import { colors, radii, spacing, typography } from '../constants/theme';
+import { colors, inputStart, numberFont, radii, spacing, typography } from '../constants/theme';
 
 /**
  * What we keep about a service, the same in every form: when, how far, how much, where,
@@ -243,8 +243,9 @@ const styles = StyleSheet.create({
   input: {
     ...typography.body, fontSize: 16, color: colors.text, backgroundColor: colors.background,
     borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, paddingVertical: 12, paddingHorizontal: spacing.md,
+    ...inputStart,
   },
-  number: { fontSize: 18, fontFamily: 'SpaceMono_400Regular' },
+  number: { fontSize: 18, fontFamily: numberFont },
   notes: { minHeight: 76, textAlignVertical: 'top' },
   places: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
   place: { maxWidth: '100%', borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, paddingVertical: 8, paddingHorizontal: spacing.md },

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
@@ -16,7 +16,7 @@ import { PartIcon } from '../../components/PartIcon';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
 import { calcItemStatus, toItem } from '../../lib/maintenance';
-import { applyLatestRecords } from '../../lib/service-records';
+import { applyLatestRecords, deleteRecords } from '../../lib/service-records';
 import { intervalLabel } from '../../lib/duration';
 import { Button } from '../../components/Button';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
@@ -48,7 +48,7 @@ interface ServiceLog {
 
 export default function ItemDetail() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
   const router = useRouter();
   const { activeCar, reloadCars } = useCar();
 
@@ -94,6 +94,26 @@ export default function ItemDetail() {
     } : { ...EMPTY_SERVICE, km: String(activeCar?.current_mileage_km ?? ''), date: toParts() });
     setLogVisible(true);
   };
+
+  // "Edit" in Records opens this page with the record's form already open.
+  const autoEdit = useRef(edit);
+  useEffect(() => {
+    const log = logs.find((l) => l.id === autoEdit.current);
+    if (log) { autoEdit.current = undefined; openLog(log); }
+  }, [logs]);
+
+  const deleteLog = (log: ServiceLog) => Alert.alert(t('records.deleteTitle'), t('records.deleteMessage'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    {
+      text: t('common.delete'), style: 'destructive', onPress: async () => {
+        if (!activeCar) return;
+        const err = await deleteRecords([log.id], activeCar);
+        if (err) Alert.alert(t('errors.generic'), err);
+        else track('service_deleted', { via: 'item', items: 1 });
+        loadData();
+      },
+    },
+  ]);
 
   // ── Save service log ──────────────────────────────────────────────────────
   const saveLog = async () => {
@@ -199,7 +219,7 @@ export default function ItemDetail() {
 
       {/* When it's due, first and biggest; then why */}
       {status && (
-        <View style={[styles.statusCard, status.status !== 'healthy' && { borderLeftWidth: 4, borderLeftColor: accent }]}>
+        <View style={[styles.statusCard, status.status !== 'healthy' && { borderStartWidth: 4, borderStartColor: accent }]}>
           <Text style={styles.dueLabel}>{t(status.action === 'inspect' ? 'itemDetail.nextCheck' : 'itemDetail.nextChange')}</Text>
           <Text style={styles.dueValue}>{dueValue}</Text>
           <Text style={[styles.statusLine, status.status !== 'healthy' && { color: accent }]}>{status.overdueLine}</Text>
@@ -256,9 +276,14 @@ export default function ItemDetail() {
                   {log.cost_egp != null && (
                     <Text style={styles.logCost}>{t('common.egp', { amount: log.cost_egp.toLocaleString('en-US') })}</Text>
                   )}
-                  <Pressable style={styles.editBtn} onPress={() => openLog(log)}>
-                    <Text style={styles.editBtnText}>{t('common.edit')}</Text>
-                  </Pressable>
+                  <View style={styles.logActions}>
+                    <Pressable style={styles.editBtn} onPress={() => openLog(log)} hitSlop={8} accessibilityRole="button">
+                      <Text style={styles.editBtnText}>{t('common.edit')}</Text>
+                    </Pressable>
+                    <Pressable style={styles.editBtn} onPress={() => deleteLog(log)} hitSlop={8} accessibilityRole="button">
+                      <Text style={[styles.editBtnText, { color: colors.overdue }]}>{t('common.delete')}</Text>
+                    </Pressable>
+                  </View>
                 </View>
               </View>
               {log.workshop && <Text style={styles.logPlace}>{log.workshop}</Text>}
@@ -354,6 +379,7 @@ const styles = StyleSheet.create({
   logKm: { ...typography.mono, color: colors.text, fontSize: 12, marginTop: 2 },
   oilBtn: { alignSelf: 'flex-start', marginTop: spacing.sm, paddingVertical: 6, paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.orange },
   oilBtnText: { ...typography.label, color: colors.orange, fontSize: 12 },
+  logActions: { flexDirection: 'row', gap: 20 },
   editBtn: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
   editBtnText: { ...typography.label, color: colors.textMuted, fontSize: 11 },
   logPlace: { ...typography.body, color: colors.text, fontSize: 14, marginTop: 4 },

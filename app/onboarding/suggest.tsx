@@ -12,7 +12,7 @@ import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, inputStart, radii, spacing, typography } from '../../constants/theme';
 import { Icon } from '../../components/Icon';
 import { CAR_BRANDS_SEED } from '../../data/cars-seed';
 
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.text,
     fontSize: 15,
+    ...inputStart,
   },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 120 },
   brandRow: {

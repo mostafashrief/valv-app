@@ -2,16 +2,18 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable,
-  ActivityIndicator,
+  ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { colors, radii, spacing, tracking, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { LogServiceSheet, type LoggableItem } from '../../components/LogServiceSheet';
 import { formatDate } from '../../components/DateFields';
 import { PartIcon } from '../../components/PartIcon';
 import { getItemAction } from '../../lib/maintenance';
+import { deleteRecords } from '../../lib/service-records';
+import { track } from '../../lib/analytics';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
 import { Icon } from '../../components/Icon';
@@ -48,17 +50,10 @@ function shared(logs: ServiceLog[], key: 'notes' | 'receipt_url' | 'workshop'): 
 
 function filterByPeriod(logs: ServiceLog[], period: Period): ServiceLog[] {
   if (period === 'all') return logs;
-  const now = new Date();
-  const cutoff = new Date(
-    period === 'year'
-      ? new Date(now.getFullYear(), 0, 1)
-      : new Date(now.getFullYear() - 1, 0, 1),
-  );
-  const end = period === 'last_year' ? new Date(now.getFullYear(), 0, 1) : now;
-  return logs.filter((l) => {
-    const d = new Date(l.done_at);
-    return d >= cutoff && d < end;
-  });
+  // By the year written on the record. Comparing times hid a service logged after midnight:
+  // its date starts at 02:00 Cairo time, so it counted as the future.
+  const year = new Date().getFullYear() - (period === 'last_year' ? 1 : 0);
+  return logs.filter((l) => l.done_at.startsWith(String(year)));
 }
 
 function groupByVisit(logs: ServiceLog[]): Visit[] {
@@ -140,6 +135,19 @@ export default function Records() {
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
+
+  const remove = (logs: ServiceLog[]) => Alert.alert(
+    t(logs.length > 1 ? 'records.deleteVisitTitle' : 'records.deleteTitle'), t('records.deleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'), style: 'destructive', onPress: async () => {
+          const err = await deleteRecords(logs.map((l) => l.id), activeCar!);
+          if (err) Alert.alert(t('errors.generic'), err);
+          else track('service_deleted', { via: 'records', items: logs.length });
+          load();
+        },
+      },
+    ]);
 
   if (loading && allLogs.length === 0) {
     return (
@@ -273,6 +281,12 @@ export default function Records() {
                         <PartIcon name={log.item_name} size={32} bare />
                         <Text style={styles.logName}>{displayItemName(log.item_name)}</Text>
                         {priced && log.cost_egp != null && <Text style={styles.logCost}>{egp(log.cost_egp)}</Text>}
+                        <Pressable onPress={() => router.push(`/item/${log.item_id}?edit=${log.id}`)} hitSlop={12} style={styles.logBtn} accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${displayItemName(log.item_name)}`}>
+                          <Icon name="edit-2" size={17} color={colors.textMuted} />
+                        </Pressable>
+                        <Pressable onPress={() => remove([log])} hitSlop={12} style={styles.logBtn} accessibilityRole="button" accessibilityLabel={`${t('common.delete')} ${displayItemName(log.item_name)}`}>
+                          <Icon name="trash-2" size={17} color={colors.overdue} />
+                        </Pressable>
                       </View>
                       {!place && log.workshop ? <Text style={styles.logNotes}>{log.workshop}</Text> : null}
                       {!notes && log.notes ? <Text style={styles.logNotes}>{log.notes}</Text> : null}
@@ -284,6 +298,11 @@ export default function Records() {
                       {notes && <Text style={[styles.logNotes, { marginTop: 0 }]}>{notes}</Text>}
                       {receipt && <PrivatePhoto path={receipt} style={styles.receiptThumb} />}
                     </View>
+                  )}
+                  {group.logs.length > 1 && (
+                    <Pressable onPress={() => remove(group.logs)} style={styles.deleteVisit} accessibilityRole="button">
+                      <Text style={styles.deleteVisitText}>{t('records.deleteVisit')}</Text>
+                    </Pressable>
                   )}
                 </View>
               )}
@@ -402,6 +421,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: 4,
   },
+  logBtn: { paddingHorizontal: 5, paddingVertical: 4 },
+  deleteVisit: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  deleteVisitText: { ...typography.button, color: colors.overdue, fontSize: 14 },
   logName:          { ...typography.body, color: colors.text, fontWeight: '600', flex: 1, marginRight: spacing.sm },
   logCost:          { ...typography.mono, color: colors.text, fontSize: 13, fontWeight: '700' },
   logNotes:         { ...typography.body, color: colors.textMuted, fontSize: 12, marginTop: spacing.sm, lineHeight: 18 },

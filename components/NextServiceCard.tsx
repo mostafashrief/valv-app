@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { displayItemName } from '../lib/itemNames';
+import { toLatinDigits } from '../lib/numbers';
 import type { MaintenanceItemStatus } from '../lib/maintenance';
 import type { Car } from '../lib/car-context';
 import { LogServiceSheet } from './LogServiceSheet';
@@ -77,15 +78,15 @@ export function NextServiceCard({ statuses, car, onChanged }: {
   if (mode === 'none') return null;
 
   const eta = nextKm != null && kmPerDay
-    ? new Date(Date.now() + ((nextKm - currentKm) / kmPerDay) * 86_400_000)
-        .toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' })
+    ? toLatinDigits(new Date(Date.now() + ((nextKm - currentKm) / kmPerDay) * 86_400_000)
+        .toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }))
     : null;
 
   const overdue = mode === 'overdue';
   const accent = overdue ? colors.overdue : colors.orange;
 
   return (
-    <View style={[styles.card, { borderLeftColor: accent }]}>
+    <View style={[styles.card, { borderStartColor: accent }]}>
       <Text style={[styles.label, { color: overdue ? colors.overdue : colors.textMuted }]}>
         {overdue ? t('next.doNow', { count: items.length }) : t('next.title')}
       </Text>
@@ -129,7 +130,7 @@ export function NextServiceCard({ statuses, car, onChanged }: {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg,
-    borderLeftWidth: 4, marginBottom: spacing.md,
+    borderStartWidth: 4, marginBottom: spacing.md,
   },
   label: { ...typography.label },
   km: { ...typography.title, color: colors.text, fontSize: 32, marginTop: 4 },

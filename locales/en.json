@@ -8,7 +8,8 @@
     "tryAgain": "Try again",
     "or": "or",
     "km": "km",
-    "egp": "EGP {{amount}}"
+    "egp": "EGP {{amount}}",
+    "delete": "Delete"
   },
   "auth": {
     "choiceSub": "Save your car. We'll remind you before every service.",
@@ -315,7 +316,11 @@
     "periodYear": "This year",
     "periodLastYear": "Last year",
     "periodAll": "All time",
-    "lastChanged": "Last: {{date}}"
+    "lastChanged": "Last: {{date}}",
+    "deleteTitle": "Delete this record?",
+    "deleteMessage": "It leaves your records and spending, and the reminder goes back to what it was before.",
+    "deleteVisit": "Delete this whole service",
+    "deleteVisitTitle": "Delete this whole service?"
   },
   "booklet": {
     "photoPermission": "Allow photo access so you can send your service booklet."
@@ -332,7 +337,7 @@
     "nextService": "Next service",
     "inKm": "in {{km}} km",
     "more": "+ {{count}} more",
-    "lastTitle": "Your {{km}} km service",
+    "lastTitle": "What was done at your {{km}} km service?",
     "lastSub": "We assumed all of this was done. Untick what wasn't, and we'll mark it overdue.",
     "overdue_one": "{{count}} thing is overdue",
     "overdue_other": "{{count}} things are overdue",
@@ -344,7 +349,9 @@
     "saving": "Saving your schedule…",
     "sourceEstimated": "Estimated schedule",
     "tracked_one": "1 thing tracked on your car",
-    "tracked_other": "{{count}} things tracked on your car"
+    "tracked_other": "{{count}} things tracked on your car",
+    "showAll_one": "Show all",
+    "showAll_other": "Show all {{count}}"
   },
   "next": {
     "title": "Next service",

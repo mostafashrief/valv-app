@@ -8,7 +8,8 @@
     "tryAgain": "جرّب تاني",
     "or": "أو",
     "km": "كم",
-    "egp": "{{amount}} جنيه"
+    "egp": "{{amount}} جنيه",
+    "delete": "امسح"
   },
   "auth": {
     "choiceSub": "احفظ عربيتك، وهنفكّرك قبل كل صيانة.",
@@ -323,7 +324,11 @@
     "periodYear": "السنة دي",
     "periodLastYear": "السنة اللي فاتت",
     "periodAll": "كله",
-    "lastChanged": "آخر مرة: {{date}}"
+    "lastChanged": "آخر مرة: {{date}}",
+    "deleteTitle": "تمسح التسجيل ده؟",
+    "deleteMessage": "هيتشال من السجل ومن اللي صرفته، والتذكير هيرجع زي ما كان قبله.",
+    "deleteVisit": "امسح الصيانة دي كلها",
+    "deleteVisitTitle": "تمسح الصيانة دي كلها؟"
   },
   "booklet": {
     "photoPermission": "اسمح بالوصول للصور عشان تبعت كتيّب الصيانة."
@@ -340,7 +345,7 @@
     "nextService": "الصيانة الجاية",
     "inKm": "بعد {{km}} كم",
     "more": "+ {{count}} كمان",
-    "lastTitle": "صيانة الـ {{km}} كم",
+    "lastTitle": "اتعمل إيه في صيانة الـ {{km}} كم؟",
     "lastSub": "افترضنا إن كل ده اتعمل. شيل العلامة من اللي متعملش، وهنحسبه متأخر.",
     "overdue_zero": "مفيش حاجة متأخرة",
     "overdue_one": "حاجة واحدة متأخرة",
@@ -360,7 +365,13 @@
     "tracked_two": "بنتابع حاجتين في عربيتك",
     "tracked_zero": "بنتابع {{count}} حاجة في عربيتك",
     "tracked_many": "بنتابع {{count}} حاجة في عربيتك",
-    "tracked_other": "بنتابع {{count}} حاجة في عربيتك"
+    "tracked_other": "بنتابع {{count}} حاجة في عربيتك",
+    "showAll_zero": "اعرض الـ {{count}} كلهم",
+    "showAll_one": "اعرض الـ {{count}} كلهم",
+    "showAll_two": "اعرض الـ {{count}} كلهم",
+    "showAll_few": "اعرض الـ {{count}} كلهم",
+    "showAll_many": "اعرض الـ {{count}} كلهم",
+    "showAll_other": "اعرض الـ {{count}} كلهم"
   },
   "next": {
     "title": "الصيانة الجاية",

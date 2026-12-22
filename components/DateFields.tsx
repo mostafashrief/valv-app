@@ -3,7 +3,7 @@ import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import i18n from '../lib/i18n';
 import { toLatinDigits } from '../lib/numbers';
-import { colors, radii, spacing } from '../constants/theme';
+import { colors, numberFont, radii, spacing } from '../constants/theme';
 
 export interface DateParts { d: string; m: string; y: string }
 
@@ -30,7 +30,8 @@ export function isoToParts(iso?: string | null): DateParts {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  // iPhones ignore the "-latn" part and write ٢٢, while every other number in the app is 22.
+  return toLatinDigits(new Date(iso).toLocaleDateString(i18n.language?.startsWith('ar') ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
 }
 
 /** Day / month / year on the number pad; jumps to the next box when one is full. */
@@ -57,6 +58,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm, ...(Platform.OS === 'web' ? null : { direction: 'ltr' as const }) },
   box: {
     flex: 1, minWidth: 0, textAlign: 'center', backgroundColor: colors.background, color: colors.text, borderRadius: radii.md,
-    borderWidth: 1.5, borderColor: colors.border, paddingVertical: 12, fontSize: 18, fontFamily: 'SpaceMono_400Regular',
+    borderWidth: 1.5, borderColor: colors.border, paddingVertical: 12, fontSize: 18, fontFamily: numberFont,
   },
 });

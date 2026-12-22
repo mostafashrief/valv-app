@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   sample: {
-    backgroundColor: colors.surface, borderRadius: radii.lg, borderLeftWidth: 4, borderLeftColor: colors.orange,
+    backgroundColor: colors.surface, borderRadius: radii.lg, borderStartWidth: 4, borderStartColor: colors.orange,
     padding: spacing.lg, marginBottom: spacing.xl,
   },
   sampleLabel: { ...typography.label, color: colors.textMuted },

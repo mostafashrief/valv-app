@@ -11,7 +11,7 @@ import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { routeAfterSignIn } from '../../lib/post-auth';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, inputStart, radii, spacing, typography } from '../../constants/theme';
 import { Icon } from '../../components/Icon';
 
 export default function EmailAuth() {
@@ -133,6 +133,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
     fontFamily: 'SpaceGrotesk_400Regular',
+    ...inputStart,
   },
   passwordRow: {
     flexDirection: 'row',
@@ -149,6 +150,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
     fontFamily: 'SpaceGrotesk_400Regular',
+    ...inputStart,
   },
   eyeBtn: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
   eyeIcon: { fontSize: 18 },

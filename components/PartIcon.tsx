@@ -9,22 +9,31 @@ const M = { light: '#E9E6DF', mid: '#B9B6AE', dark: '#7C7A74', deep: '#4A4946', 
 
 export type PartKind =
   | 'oil' | 'oilFilter' | 'airFilter' | 'cabinFilter' | 'sparkPlug' | 'coolant' | 'brakeFluid' | 'brakes' | 'gearbox'
-  | 'belt' | 'fuelFilter' | 'fuel' | 'battery' | 'tire' | 'suspension' | 'exhaust' | 'driveshaft' | 'wiper' | 'light' | 'wrench';
+  | 'belt' | 'fuelFilter' | 'fuel' | 'battery' | 'tire' | 'suspension' | 'exhaust' | 'driveshaft' | 'wiper' | 'light' | 'wrench'
+  | 'drainPlug' | 'timing' | 'pulley' | 'injector' | 'seatBelt' | 'electric' | 'body' | 'engine' | 'differential' | 'transferCase' | 'acGas';
 
 /** Which part an item is about. Order matters: the more specific names come first. */
 export function partKind(name: string): PartKind {
   const n = name.toLowerCase();
   const has = (...w: string[]) => w.some((x) => n.includes(x));
+  if (has('drain plug')) return 'drainPlug';
+  if (has('ac gas', 'freon', 'refrigerant', 'فريون')) return 'acGas';
   if (has('cabin', 'ac (', 'air condition', 'purifier', 'تكييف')) return 'cabinFilter';
-  if (has('air filter', 'فلتر هوا')) return 'airFilter';
-  if (has('fuel filter')) return 'fuelFilter';
+  if (has('air filter', 'فلتر هوا', 'فلتر الهوا')) return 'airFilter';
+  if (has('fuel filter', 'فلتر بنزين', 'فلتر البنزين')) return 'fuelFilter';
+  if (has('injector', 'fuel additive', 'بخاخ')) return 'injector';
   if (has('fuel')) return 'fuel';
   if (has('spark', 'بوجي')) return 'sparkPlug';
   if (has('brake fluid')) return 'brakeFluid';
   if (has('brake', 'فرامل')) return 'brakes';
-  if (has('coolant pump', 'belt', 'pulley', 'tensioning roller', 'سير') && !has('seat belt')) return 'belt';
-  if (has('coolant', 'cooling')) return 'coolant';
-  if (has('transmission', 'cvt', 'dsg', 'gear', 'at fluid', 'clutch', 'differential', 'transfer case', 'فتيس')) return 'gearbox';
+  if (has('seat belt')) return 'seatBelt';
+  if (has('pulley', 'roller', 'tensioner', 'bearing')) return 'pulley';
+  if (has('timing', 'كاتينة')) return 'timing';
+  if (has('belt', 'سير')) return 'belt';
+  if (has('coolant', 'cooling', 'ردياتير')) return 'coolant';
+  if (has('differential', 'دفرنس')) return 'differential';
+  if (has('transfer case')) return 'transferCase';
+  if (has('transmission', 'cvt', 'dsg', 'gear', 'at fluid', 'clutch', 'فتيس')) return 'gearbox';
   if (n === 'oil filter' || n === 'engine oil filter') return 'oilFilter';
   if (has('oil', 'زيت')) return 'oil';
   if (has('battery', 'بطاري')) return 'battery';
@@ -32,9 +41,19 @@ export function partKind(name: string): PartKind {
   if (has('suspension', 'steering')) return 'suspension';
   if (has('tire', 'tyre', 'wheel', 'كاوتش')) return 'tire';
   if (has('exhaust')) return 'exhaust';
-  if (has('wiper')) return 'wiper';
-  if (has('light')) return 'light';
+  if (has('wiper', 'مساحات')) return 'wiper';
+  if (has('light', 'فانوس', 'فوانيس')) return 'light';
+  if (has('electric')) return 'electric';
+  if (has('engine')) return 'engine';
+  if (has('body')) return 'body';
   return 'wrench';
+}
+
+/** The parts people know first; everything else after them. */
+const FIRST: PartKind[] = ['oil', 'oilFilter', 'battery', 'tire', 'sparkPlug', 'brakes', 'airFilter', 'cabinFilter', 'coolant', 'gearbox', 'brakeFluid', 'timing', 'belt', 'wiper', 'injector', 'fuelFilter'];
+export function byFamiliarity(a: string, b: string): number {
+  const rank = (n: string) => { const i = FIRST.indexOf(partKind(n)); return i === -1 ? FIRST.length : i; };
+  return rank(a) - rank(b);
 }
 
 const ART: Record<PartKind, React.ReactNode> = {
@@ -122,7 +141,7 @@ const ART: Record<PartKind, React.ReactNode> = {
   belt: (
     <G>
       <Path d="M14 8a9 9 0 0 1 8 5l14 14a8 8 0 1 1-13 8L8 24A9 9 0 0 1 14 8z" fill="none" stroke={M.deep} strokeWidth="5" />
-      <Path d="M14 8a9 9 0 0 1 8 5l14 14a8 8 0 1 1-13 8L8 24A9 9 0 0 1 14 8z" fill="none" stroke={M.orange} strokeWidth="2" strokeDasharray="2 2.500" />
+      <Path d="M14 8a9 9 0 0 1 8 5l14 14a8 8 0 1 1-13 8L8 24A9 9 0 0 1 14 8z" fill="none" stroke={M.orange} strokeWidth="1.800" />
       <Circle cx="14.500" cy="17" r="5.500" fill={M.mid} /><Circle cx="14.500" cy="17" r="1.800" fill={M.deep} />
       <Circle cx="31" cy="33" r="5" fill={M.mid} /><Circle cx="31" cy="33" r="1.700" fill={M.deep} />
     </G>
@@ -199,6 +218,101 @@ const ART: Record<PartKind, React.ReactNode> = {
       <Path d="M22 10c10 0 14 6 14 14s-4 14-14 14c-5-3-7-8-7-14s2-11 7-14z" fill={M.mid} transform="rotate(180 25 24)" />
       <Path d="M20 13v22" stroke={M.light} strokeWidth="2" />
       <Path d="M37 16h7M38 24h7M37 32h7" stroke={M.orange} strokeWidth="2.500" strokeLinecap="round" />
+    </G>
+  ),
+  drainPlug: (
+    <G>
+      <Path d="M14 6h20l4 6-4 6H14l-4-6z" fill={M.mid} />
+      <Path d="M19 6v12M29 6v12" stroke={M.dark} strokeWidth="1.300" />
+      <Rect x="8" y="19" width="32" height="5" rx="2.500" fill={M.orange} />
+      <Path d="M17 24h14v15l-3 4h-8l-3-4z" fill={M.mid} />
+      <Path d="M17 29l14-3M17 33.500l14-3M17 38l14-3" stroke={M.deep} strokeWidth="1.800" />
+    </G>
+  ),
+  timing: (
+    <G>
+      <Path d="M12.500 14L17 37a7.300 7.300 0 0 0 14 0l4.500-23A11.700 11.700 0 0 0 12.500 14z" fill="none" stroke={M.light} strokeWidth="4" />
+      <Path d="M12.500 14L17 37a7.300 7.300 0 0 0 14 0l4.500-23A11.700 11.700 0 0 0 12.500 14z" fill="none" stroke={M.deep} strokeWidth="4" strokeDasharray="1.800 2" />
+      <Circle cx="24" cy="15" r="8.500" fill={M.mid} /><Circle cx="24" cy="15" r="3" fill={M.orange} />
+      <Circle cx="24" cy="35.500" r="4.800" fill={M.mid} /><Circle cx="24" cy="35.500" r="1.700" fill={M.orange} />
+    </G>
+  ),
+  pulley: (
+    <G>
+      <Path d="M5 42V24a19 19 0 0 1 38 0v18" fill="none" stroke={M.orange} strokeWidth="4" />
+      <Circle cx="24" cy="24" r="16" fill={M.mid} />
+      <Circle cx="24" cy="24" r="12.500" fill="none" stroke={M.dark} strokeWidth="1.500" />
+      <Circle cx="24" cy="24" r="7" fill={M.deep} />
+      <Path d="M24 20l3.500 2v4L24 28l-3.500-2v-4z" fill={M.light} />
+    </G>
+  ),
+  injector: (
+    <G>
+      <Rect x="20" y="3" width="8" height="6" rx="1.500" fill={M.orange} />
+      <Path d="M21 9h6v6l6 6v20a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3V21l6-6z" fill={M.mid} />
+      <Rect x="15" y="24" width="18" height="14" fill={M.deep} />
+      <Path d="M24 26v4M24 32.500l-4 3.500M24 32.500v4M24 32.500l4 3.500" stroke={M.amber} strokeWidth="2" strokeLinecap="round" />
+    </G>
+  ),
+  seatBelt: (
+    <G>
+      <Path d="M36 3h8L23 27h-8z" fill={M.mid} />
+      <Path d="M39 4L18.500 27" stroke={M.dark} strokeWidth="1.300" />
+      <Path d="M13 25h15l-2 6H15z" fill={M.light} />
+      <Rect x="10" y="30" width="21" height="15" rx="3" fill={M.deep} />
+      <Rect x="14" y="34" width="13" height="6" rx="1.500" fill={M.orange} />
+    </G>
+  ),
+  electric: (
+    <G>
+      <Path d="M15 5v9M33 5v9" stroke={M.light} strokeWidth="4" strokeLinecap="round" />
+      <Path d="M8 14h32v9a16 16 0 0 1-32 0z" fill={M.mid} />
+      <Path d="M24 38v7" stroke={M.dark} strokeWidth="4" strokeLinecap="round" />
+      <Path d="M26 16l-7 9h5l-2 8 8-10h-5z" fill={M.orange} />
+    </G>
+  ),
+  body: (
+    <G>
+      <Path d="M4 33v-7a4 4 0 0 1 3-3.900L13 20l5-7a5 5 0 0 1 4-2h9a5 5 0 0 1 4.300 2.400L39 20l3 1.200a4 4 0 0 1 2.500 3.700V33a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill={M.mid} />
+      <Path d="M17.500 20l3.500-5a2 2 0 0 1 1.600-.9H25V20zM28 14.100h3a2 2 0 0 1 1.700 1l2.800 4.900H28z" fill={M.deep} />
+      <Path d="M4.500 26H9M40 26h4.500" stroke={M.orange} strokeWidth="2.500" />
+      <Circle cx="14" cy="35" r="5" fill={M.deep} /><Circle cx="14" cy="35" r="2" fill={M.light} />
+      <Circle cx="35" cy="35" r="5" fill={M.deep} /><Circle cx="35" cy="35" r="2" fill={M.light} />
+    </G>
+  ),
+  engine: (
+    <G>
+      <Path d="M18 9h13M24.500 9v5" stroke={M.orange} strokeWidth="3.500" strokeLinecap="round" />
+      <Path d="M14 14h19l4 5h3v-3h4v18h-4v-3h-3l-5 7H18l-5-5H9v-6H7v5H3V19h4v4h2v-4z" fill={M.mid} />
+      <Rect x="16" y="20" width="16" height="11" rx="1.500" fill={M.deep} />
+      <Path d="M20 20v11M24 20v11M28 20v11" stroke={M.mid} strokeWidth="1.500" />
+    </G>
+  ),
+  differential: (
+    <G>
+      <Rect x="4" y="21" width="40" height="6" fill={M.dark} />
+      <Rect x="2" y="13" width="5" height="22" rx="2" fill={M.light} /><Rect x="41" y="13" width="5" height="22" rx="2" fill={M.light} />
+      <Path d="M20 4h8v10h-8z" fill={M.dark} />
+      <Circle cx="24" cy="24" r="12.500" fill={M.mid} />
+      <Circle cx="24" cy="24" r="8" fill={M.deep} />
+      <Path d="M24 18.500c2.300 3 3.700 4.900 3.700 6.700a3.700 3.700 0 0 1-7.400 0c0-1.800 1.400-3.700 3.700-6.700z" fill={M.orange} />
+    </G>
+  ),
+  transferCase: (
+    <G>
+      <Circle cx="16.500" cy="17" r="11.500" fill="none" stroke={M.mid} strokeWidth="4" strokeDasharray="4 3.220" />
+      <Circle cx="16.500" cy="17" r="10" fill={M.mid} /><Circle cx="16.500" cy="17" r="4" fill={M.deep} />
+      <Circle cx="34" cy="33" r="9" fill="none" stroke={M.dark} strokeWidth="4" strokeDasharray="4 3.070" />
+      <Circle cx="34" cy="33" r="7.500" fill={M.dark} /><Circle cx="34" cy="33" r="3" fill={M.light} />
+      <Path d="M13 32c2.800 3.700 4.500 6 4.500 8.200a4.500 4.500 0 0 1-9 0c0-2.200 1.700-4.500 4.500-8.200z" fill={M.orange} />
+    </G>
+  ),
+  acGas: (
+    <G>
+      <Rect x="20" y="4" width="8" height="6" rx="1.500" fill={M.orange} />
+      <Path d="M18 10h12a6 6 0 0 1 6 6v25a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3V16a6 6 0 0 1 6-6z" fill={M.mid} />
+      <Circle cx="24" cy="28" r="9.500" fill={M.deep} />
+      <Path d="M24 21v14M18 24.500l12 7M30 24.500l-12 7" stroke={M.blue} strokeWidth="2.200" strokeLinecap="round" />
     </G>
   ),
   wrench: (

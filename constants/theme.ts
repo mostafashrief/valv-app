@@ -1,8 +1,19 @@
-import { I18nManager } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
 
 // Letter spacing pulls joined Arabic letters apart, so Arabic gets none. (Changing language
 // reloads the app, so reading the direction once is enough.)
 export const tracking = (n: number) => (I18nManager.isRTL ? 0 : n);
+
+// iOS keeps Arabic on the left unless an alignment is set. React Native swaps left and right in
+// Arabic for Text, but not inside a TextInput. Browsers align by themselves, so none of this
+// shows in the web preview: check it on a phone.
+const arabicPhone = I18nManager.isRTL && Platform.OS !== 'web';
+const textStart = arabicPhone ? { textAlign: 'left' as const } : null;
+/** Spread LAST in every TextInput style (after typography). */
+export const inputStart = arabicPhone ? { textAlign: 'right' as const } : null;
+
+// Space Mono has no Arabic letters: iOS swaps in a typewriter font that stretches "كم" and "جنيه".
+export const numberFont = I18nManager.isRTL ? 'SpaceGrotesk_500Medium' : 'SpaceMono_400Regular';
 
 // carvalv brand palette — dark-first
 export const colors = {
@@ -59,22 +70,26 @@ export const radii = {
 // Space Mono — mileage, cost, numeric labels
 export const typography = {
   title: {
+    ...textStart,
     fontFamily: 'ChakraPetch_700Bold',
     fontSize: 28,
     letterSpacing: tracking(-0.5),
     fontWeight: '700' as const,
   },
   subtitle: {
+    ...textStart,
     fontFamily: 'SpaceGrotesk_400Regular',
     fontSize: 16,
     fontWeight: '400' as const,
   },
   body: {
+    ...textStart,
     fontFamily: 'SpaceGrotesk_400Regular',
     fontSize: 15,
     fontWeight: '400' as const,
   },
   label: {
+    ...textStart,
     fontFamily: 'SpaceGrotesk_600SemiBold',
     fontSize: 11,
     fontWeight: '600' as const,
@@ -82,17 +97,20 @@ export const typography = {
     textTransform: 'uppercase' as const,
   },
   button: {
+    ...textStart,
     fontFamily: 'SpaceGrotesk_600SemiBold',
     fontSize: 16,
     fontWeight: '600' as const,
   },
   mono: {
-    fontFamily: 'SpaceMono_400Regular',
+    ...textStart,
+    fontFamily: numberFont,
     fontSize: 15,
     fontWeight: '400' as const,
   },
   monoLarge: {
-    fontFamily: 'SpaceMono_400Regular',
+    ...textStart,
+    fontFamily: numberFont,
     fontSize: 32,
     fontWeight: '700' as const,
     letterSpacing: tracking(-1),

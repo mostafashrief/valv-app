@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, inputStart, radii, spacing, typography } from '../../constants/theme';
 import { supabase } from '../../lib/supabase';
 import { temporaryPhotoUrl } from '../../lib/photos';
 import { useCar } from '../../lib/car-context';
@@ -19,6 +19,7 @@ import { NextServiceCard } from '../../components/NextServiceCard';
 import { PartIcon } from '../../components/PartIcon';
 import { YearSummaryCard } from '../../components/YearSummaryCard';
 import { calcItemStatus, sortByUrgency, toItem, type MaintenanceItemStatus } from '../../lib/maintenance';
+import { addMissingItems } from '../../lib/schedule';
 import { parseUserInt } from '../../lib/numbers';
 import type { MaintenanceStatus } from '../../types/car';
 import { Icon, CarIcon } from '../../components/Icon';
@@ -57,7 +58,7 @@ function ItemCard({ s, onPress, statusLabel }: {
       style={({ pressed }) => [
         styles.card,
         isInspect && styles.cardInspect,
-        s.status !== 'healthy' && { borderLeftWidth: 4, borderLeftColor: accent },
+        s.status !== 'healthy' && { borderStartWidth: 4, borderStartColor: accent },
         { opacity: pressed ? 0.85 : 1 },
       ]}
       onPress={onPress}
@@ -167,6 +168,8 @@ export default function Home() {
       .select('*')
       .eq('car_id', carId);
     if (err) { setError(err.message); setLoading(false); return; }
+
+    if (await addMissingItems(carId, (data ?? []).map((r) => r.name)).catch(() => false)) return loadItems(carId, currentKm);
 
     setStatuses(sortByUrgency((data as Parameters<typeof toItem>[0][]).map((row) => calcItemStatus(toItem(row), currentKm))));
     setLoading(false);
@@ -525,6 +528,7 @@ const styles = StyleSheet.create({
     ...typography.body, color: colors.text,
     borderBottomWidth: 1.5, borderBottomColor: colors.border,
     paddingVertical: spacing.sm, marginBottom: spacing.md,
+    ...inputStart,
   },
   scanBtn: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
@@ -538,6 +542,7 @@ const styles = StyleSheet.create({
     ...typography.mono, fontSize: 28, color: colors.text,
     borderBottomWidth: 2, borderBottomColor: colors.orange,
     paddingVertical: spacing.sm, marginBottom: spacing.lg,
+    ...inputStart,
   },
   cancelBtn: {
     flex: 1, borderWidth: 1, borderColor: colors.border,

@@ -133,7 +133,7 @@ export default function PitStop() {
         )}
         renderItem={({ item: s, section }) => (
           <Pressable
-            style={[styles.card, { borderLeftColor: section.accent }]}
+            style={[styles.card, { borderStartColor: section.accent }]}
             onPress={() => router.push(`/item/${s.item.id}`)}
             accessibilityRole="button"
           >
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.md,
-    borderLeftWidth: 3,
+    borderStartWidth: 3,
     padding: spacing.md,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,

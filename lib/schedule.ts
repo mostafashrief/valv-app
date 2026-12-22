@@ -181,6 +181,36 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
     });
 }
 
+const checked = new Set<string>();
+
+/**
+ * Every saved car must track the basics, whatever version of the app saved it (three early cars
+ * had an empty list). Adds only what is missing; true when something was added.
+ */
+export async function addMissingItems(carId: string, names: string[]): Promise<boolean> {
+  if (checked.has(carId)) return false;
+  checked.add(carId);
+  const needs: RegExp[] = [/^engine oil(?! drain| filter)/i, GEARBOX, ...BASICS.map(([, r]) => r)];
+  const missing = needs.filter((r) => !names.some((n) => r.test(n)));
+  if (!missing.length) return false;
+  const { data: car } = await supabase.from('cars').select('*').eq('id', carId).single();
+  if (!car) return false;
+  const km = car.current_mileage_km ?? 0;
+  const items = await buildSchedule({
+    brand: car.brand, model: car.model, year: car.year, mileageKm: km,
+    transmission: car.transmission ?? undefined, timingSystem: car.timing_system ?? undefined,
+  } as OnboardingDraft);
+  const have = names.map((n) => n.toLowerCase());
+  const add = items.filter((i) => !have.includes(i.name.toLowerCase()) && (names.length === 0 || missing.some((r) => r.test(i.name))));
+  if (!add.length) return false;
+  const { error } = await supabase.from('maintenance_items').insert(add.map((i) => ({
+    car_id: carId, name: i.name, interval_km: i.interval_km, interval_days: i.interval_days, source: i.source,
+    last_done_at_km: i.interval_km ? assumedLastDoneKm(i, km) : null,
+    last_done_at: i.interval_days ? assumedLastDoneDate(i, km, car.year).toISOString() : null,
+  })));
+  return !error;
+}
+
 /** Items whose checkpoint falls on the user's last regular service: we ask if they were done. */
 export function itemsAtLastService(items: ScheduleItem[], currentKm: number): ScheduleItem[] {
   const last = lastServiceKm(currentKm);

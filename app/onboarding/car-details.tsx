@@ -15,7 +15,7 @@ import { useOnboarding } from '../../lib/onboarding-context';
 import { brandFromVin, cleanVin, isVin } from '../../lib/vin';
 import { CAR_BRANDS_SEED, MODEL_YEAR_RANGES, asksGearbox } from '../../data/cars-seed';
 import { TYPED_MODEL_RANGE } from '../../data/estimated-schedules';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, inputStart, numberFont, radii, spacing, typography } from '../../constants/theme';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.surface,
     borderRadius: radii.md, paddingHorizontal: spacing.md, marginBottom: spacing.md,
   },
-  searchInput: { ...typography.body, color: colors.text, fontSize: 16, flex: 1, paddingVertical: 14 },
+  searchInput: { ...typography.body, color: colors.text, fontSize: 16, flex: 1, paddingVertical: 14, ...inputStart },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md,
@@ -342,10 +342,11 @@ const styles = StyleSheet.create({
     ...typography.body, color: colors.text, fontSize: 18, backgroundColor: colors.surface,
     borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border,
     paddingVertical: 14, paddingHorizontal: spacing.md,
+    ...inputStart,
   },
-  kmInput: { fontFamily: 'SpaceMono_400Regular', fontSize: 24, borderColor: colors.orange },
+  kmInput: { fontFamily: numberFont, fontSize: 24, borderColor: colors.orange },
   vinRow: { flexDirection: 'row', gap: spacing.sm },
-  vinInput: { flex: 1, fontFamily: 'SpaceMono_400Regular', fontSize: 15 },
+  vinInput: { flex: 1, fontFamily: numberFont, fontSize: 15 },
   vinScan: { width: 54, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.orange + '66', alignItems: 'center', justifyContent: 'center' },
   hint: { ...typography.body, color: colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: spacing.sm },
 });
