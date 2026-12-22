@@ -205,15 +205,14 @@ export default function QuizName() {
   }, [from, session?.user?.id]);
 
   const ageNum = parseUserInt(age);
+  const isFilled = (viaApple || firstName.trim().length > 0) && city.trim().length > 0;
   const phoneLocal = toLatinDigits(phone);
-  const phoneOk = isValidEgyptMobile(phoneLocal);
   const phoneDigits = phoneLocal.replace(/\D/g, '');
-  // Only nag once they've typed a full-length number.
+  // Optional (founder decision 22 Dec), but a number that is typed must be a real one.
+  const phoneOk = phoneDigits.length === 0 || isValidEgyptMobile(phoneLocal);
+  // Don't nag while they're still typing: the button says what's wrong instead.
   const phoneError = phoneDigits.length >= 11 && !phoneOk ? t('intro.phoneInvalid') : undefined;
-  const isValid =
-    (viaApple || firstName.trim().length > 0) &&
-    phoneOk &&
-    city.trim().length > 0;
+  const isValid = isFilled && phoneOk;
 
   // Last setup step (value-first order: car -> schedule -> sign in -> you -> trial).
   const handleNext = async () => {
@@ -227,7 +226,7 @@ export default function QuizName() {
       last_name:                  lastName.trim() || null,
       age:                        (!Number.isNaN(ageNum) && ageNum >= 16 && ageNum <= 100) ? ageNum : null,
       city:                       city.trim(),
-      phone:                      toE164(phoneLocal),
+      phone:                      phoneDigits.length ? toE164(phoneLocal) : null,
       gender:                     gender ?? null,
       acquisition_source:         acquisitionSource ?? null,
       mileage_reminder_frequency: 'weekly',
@@ -250,7 +249,7 @@ export default function QuizName() {
         <>
           {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
           <Button
-            label={isValid ? t('intro.nextFinish') : t('intro.fillRequired')}
+            label={isValid ? t('intro.nextFinish') : isFilled ? t('intro.phoneFix') : t('intro.fillRequired')}
             onPress={handleNext}
             disabled={!isValid}
             loading={saving}
@@ -280,6 +279,7 @@ export default function QuizName() {
               onChangeText={setPhone}
               keyboardType="phone-pad"
               autoCapitalize="none"
+              optional
               hint={t('intro.phoneWhy')}
               error={phoneError}
             />
