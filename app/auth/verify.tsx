@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../lib/auth-context';
-import { colors, radii, spacing, typography } from '../../constants/theme';
+import { colors, radii, spacing, tracking, typography } from '../../constants/theme';
 
 export default function VerifyStep() {
   const { t } = useTranslation();
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     fontSize: 28,
-    letterSpacing: 6,
+    letterSpacing: tracking(6),
     color: colors.textLight,
     fontFamily: 'Courier New',
   },

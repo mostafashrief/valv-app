@@ -1,4 +1,5 @@
 import i18n from './i18n';
+import { durationLabel } from './duration';
 import type { MaintenanceItem, MaintenanceStatus } from '../types/car';
 
 export type ItemAction = 'replace' | 'inspect';
@@ -22,6 +23,40 @@ const INSPECT_PATTERN = /\b(check|checks|inspect)\b|فحص|كشف/i;
 
 export function getItemAction(name: string): ItemAction {
   return INSPECT_PATTERN.test(name) ? 'inspect' : 'replace';
+}
+
+/** maintenance_items row -> MaintenanceItem. One place, so every screen reads it the same way. */
+export function toItem(row: {
+  id: string; name: string; interval_km: number | null; interval_days: number | null;
+  last_done_at_km: number | null; last_done_at: string | null; source: string | null;
+}): MaintenanceItem {
+  return {
+    id: row.id,
+    name: row.name,
+    intervalKm: row.interval_km ?? undefined,
+    intervalDays: row.interval_days ?? undefined,
+    lastDoneAtKm: row.last_done_at_km ?? undefined,
+    lastDoneAtDate: row.last_done_at ? row.last_done_at.split('T')[0] : undefined,
+    source: row.source ?? '',
+  };
+}
+
+/**
+ * Does the newest real record replace what the item counts from? At setup we ASSUME the last
+ * service was done on schedule. A real record beats that guess, unless it's old history the
+ * user is adding (oil at 20,000 km on a 64,000 km car), which must not reset the countdown.
+ */
+export function recordCounts(
+  item: Pick<MaintenanceItem, 'intervalKm' | 'intervalDays' | 'lastDoneAtKm' | 'lastDoneAtDate'>,
+  record: { km: number | null; date: string },
+  currentKm: number,
+): boolean {
+  if (item.intervalKm && record.km != null) {
+    return record.km >= (item.lastDoneAtKm ?? 0) || record.km + item.intervalKm > currentKm;
+  }
+  if (!item.lastDoneAtDate || record.date >= item.lastDoneAtDate) return true;
+  if (!item.intervalDays) return false;
+  return new Date(record.date).getTime() + item.intervalDays * 86_400_000 > Date.now();
 }
 
 export function calcItemStatus(
@@ -102,25 +137,30 @@ function buildLine(
   const t = i18n.t.bind(i18n);
   let line: string;
   if (status === 'overdue') {
-    if (km != null && km <= 0) line = t('status.overdueKm', { km: fmt(km) });
-    else if (days != null && days <= 0) line = t('status.overdueDays', { count: Math.abs(days) });
-    else line = t('home.statusOverdue');
+    if (km != null && km < 0) line = t('status.overdueKm', { km: fmt(km) });
+    else if (days != null && days < 0) line = t('status.overdueTime', { time: durationLabel(days) });
+    else line = t('status.dueNow');
+  } else if (km != null && days != null) {
+    line = t('status.leftBoth', { km: fmt(km), time: durationLabel(days) });
+  } else if (km != null) {
+    line = t('status.leftKm', { km: fmt(km) });
   } else {
-    const parts: string[] = [];
-    if (km != null) parts.push(t('status.leftKm', { km: fmt(km) }));
-    if (days != null) parts.push(t('status.leftDays', { count: days }));
-    line = parts.join(' · ');
+    line = days != null ? t('status.leftTime', { time: durationLabel(days) }) : '';
   }
   if (noHistory && line) line += ` · ${t('status.noRecord')}`;
   return line;
 }
+
+// Km and days on one scale (about 40 km a day), so a date-only item isn't always last.
+const urgency = (s: MaintenanceItemStatus) =>
+  Math.min(s.kmRemaining ?? Infinity, (s.daysRemaining ?? Infinity) * 40);
 
 export function sortByUrgency(items: MaintenanceItemStatus[]): MaintenanceItemStatus[] {
   // Most urgent first; within the same status, the nearest one first; checks
   // after replacements so the parts that cost money lead.
   return [...items].sort((a, b) =>
     STATUS_RANK[b.status] - STATUS_RANK[a.status]
-    || (a.kmRemaining ?? Infinity) - (b.kmRemaining ?? Infinity)
+    || urgency(a) - urgency(b)
     || (a.action === b.action ? 0 : a.action === 'replace' ? -1 : 1),
   );
 }

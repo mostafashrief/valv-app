@@ -17,7 +17,10 @@ import { DateFields, EMPTY_DATE, formatDate, isoToParts, toIsoDate, type DatePar
 import { PartIcon } from '../../components/PartIcon';
 import { PrivatePhoto } from '../../components/PrivatePhoto';
 import { useCar } from '../../lib/car-context';
-import { calcItemStatus } from '../../lib/maintenance';
+import { calcItemStatus, toItem } from '../../lib/maintenance';
+import { applyLatestRecords } from '../../lib/service-records';
+import { intervalLabel } from '../../lib/duration';
+import { Button } from '../../components/Button';
 import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
 import { parseUserInt, toLatinDigits } from '../../lib/numbers';
 import { BackChevron, Icon } from '../../components/Icon';
@@ -79,15 +82,7 @@ export default function ItemDetail() {
     ]);
 
     if (itemData) {
-      setItem({
-        id: itemData.id,
-        name: itemData.name,
-        intervalKm: itemData.interval_km ?? undefined,
-        intervalDays: itemData.interval_days ?? undefined,
-        lastDoneAtKm: itemData.last_done_at_km ?? undefined,
-        lastDoneAtDate: itemData.last_done_at ? itemData.last_done_at.split('T')[0] : undefined,
-        source: itemData.source,
-      });
+      setItem(toItem(itemData));
     }
 
     setLogs((logData ?? []) as ServiceLog[]);
@@ -121,6 +116,7 @@ export default function ItemDetail() {
     const asset = result.assets[0];
     setReceiptUri(asset.uri);
     setParsing(true);
+    let saved = false;
 
     try {
       const rawExt = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
@@ -129,7 +125,7 @@ export default function ItemDetail() {
       // Scoped to the user's folder so receipts never collide or mix between accounts.
       const path = `${s?.user.id ?? 'anon'}/receipts/${Date.now()}.${rawExt}`;
       const uploadRes = await FileSystem.uploadAsync(
-        `https://fxziatkzwpzoyhuoumxk.supabase.co/storage/v1/object/receipts/${path}`,
+        `${SUPABASE_URL}/storage/v1/object/receipts/${path}`,
         asset.uri,
         {
           httpMethod: 'POST',
@@ -142,8 +138,9 @@ export default function ItemDetail() {
       if (uploadRes.status >= 400) throw new Error(uploadRes.body);
 
       setReceiptPath(path);
+      saved = true;
       const imageUrl = await temporaryPhotoUrl(path);
-      if (!imageUrl) return; // the photo is saved; only the auto-fill is skipped
+      if (!imageUrl) throw new Error('no photo link');
 
       // Call AI parse function
       const res = await fetch(PARSE_RECEIPT_FN, {
@@ -155,8 +152,11 @@ export default function ItemDetail() {
         body: JSON.stringify({ image_url: imageUrl }),
       });
 
-      if (res.ok) {
+      if (!res.ok) throw new Error(`parse ${res.status}`);
+      {
         const parsed = await res.json();
+        // Saved but unreadable used to look like nothing happened.
+        if (!parsed.done_at_km && !parsed.done_at_date && !parsed.cost_egp) throw new Error('nothing read');
         if (parsed.done_at_km) setDoneAtKm(String(parsed.done_at_km));
         if (parsed.done_at_date) setDoneAtDate(isoToParts(parsed.done_at_date));
         if (parsed.cost_egp) setCostEgp(String(parsed.cost_egp));
@@ -164,7 +164,10 @@ export default function ItemDetail() {
       }
     } catch (err) {
       console.error('[receipt] upload/parse failed:', err);
-      Alert.alert(t('itemDetail.uploadFailed'), t('itemDetail.uploadFailedMessage'));
+      Alert.alert(
+        saved ? t('itemDetail.receiptSavedTitle') : t('itemDetail.uploadFailed'),
+        saved ? t('itemDetail.uploadFailedMessage') : t('itemDetail.uploadRetry'),
+      );
     } finally {
       setParsing(false);
     }
@@ -206,19 +209,7 @@ export default function ItemDetail() {
     const { error: logErr } = await logOp;
     if (logErr) { setSaving(false); Alert.alert(t('errors.generic'), logErr.message); return; }
 
-    // "Last done" = the most recent record, not whichever one was saved last.
-    // Editing an old record used to overwrite it and reset the countdown.
-    const { data: allLogs } = await supabase
-      .from('service_logs')
-      .select('done_at, done_at_km')
-      .eq('item_id', item.id)
-      .order('done_at', { ascending: false })
-      .limit(1);
-    const latest = allLogs?.[0];
-    const { error: itemErr } = await supabase.from('maintenance_items').update({
-      last_done_at_km: latest?.done_at_km ?? km ?? activeCar.current_mileage_km,
-      last_done_at: new Date(latest?.done_at ?? logDate).toISOString(),
-    }).eq('id', item.id);
+    const itemErr = await applyLatestRecords([item.id], activeCar.current_mileage_km, !!editingLogId);
 
     // A service logged above the car's current reading means the odometer moved on.
     if (km != null && km > activeCar.current_mileage_km) {
@@ -228,7 +219,7 @@ export default function ItemDetail() {
     }
 
     setSaving(false);
-    if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
+    if (itemErr) { Alert.alert(t('errors.generic'), itemErr); return; }
     track('service_logged', { via: 'item', items: 1, has_cost: cost != null, has_receipt: !!receiptPath, edit: !!editingLogId });
     setLogVisible(false);
     loadData();
@@ -250,7 +241,7 @@ export default function ItemDetail() {
 
   const changeOilReminder = () => {
     Alert.alert(t('itemDetail.oilRemindTitle'), undefined, [
-      ...OIL_REMIND_CHOICES.map((km) => ({ text: `${km.toLocaleString('en-US')} km`, onPress: () => applyOilReminder(km) })),
+      ...OIL_REMIND_CHOICES.map((km) => ({ text: `${km.toLocaleString('en-US')} ${t('common.km')}`, onPress: () => applyOilReminder(km) })),
       {
         text: t('itemDetail.oilCustom'),
         onPress: () => Alert.prompt(t('itemDetail.oilCustomPrompt'), undefined, (v?: string) => {
@@ -273,6 +264,15 @@ export default function ItemDetail() {
 
   const status = activeCar ? calcItemStatus(item, activeCar.current_mileage_km) : null;
   const accent = status ? STATUS_COLOR[status.status] : colors.textMuted;
+  const dueKm = status?.kmRemaining != null && activeCar ? activeCar.current_mileage_km + status.kmRemaining : null;
+  const dueValue = dueKm != null
+    ? `${dueKm.toLocaleString('en-US')} ${t('common.km')}`
+    : item.intervalDays && item.lastDoneAtDate
+      ? formatDate(new Date(new Date(item.lastDoneAtDate).getTime() + item.intervalDays * 86_400_000).toISOString())
+      : '—';
+  const lastDone = item.lastDoneAtKm != null
+    ? `${item.lastDoneAtKm.toLocaleString('en-US')} ${t('common.km')}`
+    : item.lastDoneAtDate ? formatDate(item.lastDoneAtDate) : '—';
   const totalSpent = logs.reduce((sum, l) => sum + (l.cost_egp ?? 0), 0);
 
   return (
@@ -295,23 +295,34 @@ export default function ItemDetail() {
         </View>
       </View>
 
-      {/* Status card */}
+      {/* When it's due, first and biggest; then why */}
       {status && (
-        <View style={[styles.statusCard, { borderLeftColor: accent }]}>
-          <Text style={styles.statusLine}>{status.overdueLine || t('itemDetail.upToDate')}</Text>
-          {item.intervalKm && (
-            <Text style={styles.statusSub}>{t('itemDetail.everyKm', { km: item.intervalKm.toLocaleString('en-US') })}</Text>
+        <View style={[styles.statusCard, status.status !== 'healthy' && { borderLeftWidth: 4, borderLeftColor: accent }]}>
+          <Text style={styles.dueLabel}>{t(status.action === 'inspect' ? 'itemDetail.nextCheck' : 'itemDetail.nextChange')}</Text>
+          <Text style={styles.dueValue}>{dueValue}</Text>
+          <Text style={[styles.statusLine, status.status !== 'healthy' && { color: accent }]}>{status.overdueLine}</Text>
+
+          <View style={styles.factRow}>
+            <Text style={styles.factLabel}>{t('itemDetail.every')}</Text>
+            <Text style={styles.factValue}>{intervalLabel(item.intervalKm, item.intervalDays)}</Text>
+          </View>
+          <View style={styles.factRow}>
+            <Text style={styles.factLabel}>{t('itemDetail.lastDone')}</Text>
+            <Text style={styles.factValue}>{lastDone}</Text>
+          </View>
+          {totalSpent > 0 && (
+            <View style={styles.factRow}>
+              <Text style={styles.factLabel}>{t('itemDetail.totalSpent')}</Text>
+              <Text style={styles.factValue}>{t('common.egp', { amount: totalSpent.toLocaleString('en-US') })}</Text>
+            </View>
+          )}
+          {logs.length === 0 && item.lastDoneAtKm != null && item.source !== 'verified' && (
+            <Text style={styles.statusSub}>{t('itemDetail.assumed')}</Text>
           )}
           {isEngineOilItem(item.name) && (
-            <Pressable onPress={changeOilReminder} style={styles.oilBtn}>
+            <Pressable onPress={changeOilReminder} style={styles.oilBtn} accessibilityRole="button">
               <Text style={styles.oilBtnText}>{t('itemDetail.oilChange')}</Text>
             </Pressable>
-          )}
-          {item.intervalDays && (
-            <Text style={styles.statusSub}>{t('itemDetail.everyDays', { count: item.intervalDays })}</Text>
-          )}
-          {totalSpent > 0 && (
-            <Text style={styles.statusSub}>{t('itemDetail.totalSpent', { amount: totalSpent.toLocaleString('en-US') })}</Text>
           )}
         </View>
       )}
@@ -336,7 +347,7 @@ export default function ItemDetail() {
                 <View>
                   <Text style={styles.logDate}>{formatDate(log.done_at)}</Text>
                   {log.done_at_km != null && (
-                    <Text style={styles.logKm}>{log.done_at_km.toLocaleString()} {t('common.km')}</Text>
+                    <Text style={styles.logKm}>{log.done_at_km.toLocaleString('en-US')} {t('common.km')}</Text>
                   )}
                 </View>
                 <View style={styles.logRight}>
@@ -357,10 +368,9 @@ export default function ItemDetail() {
         />
       )}
 
-      {/* Log service FAB */}
-      <Pressable style={styles.fab} onPress={() => openLog()}>
-        <Text style={styles.fabText}>{t('itemDetail.logService')}</Text>
-      </Pressable>
+      <View style={styles.footer}>
+        <Button label={t('itemDetail.logService')} onPress={() => openLog()} />
+      </View>
 
       {/* Log modal */}
       <KeyboardSheet
@@ -454,21 +464,25 @@ const styles = StyleSheet.create({
   statusCard: {
     marginHorizontal: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderLeftWidth: 4,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
   },
-  statusLine: { ...typography.body, color: colors.text, fontWeight: '600' },
-  statusSub: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 4 },
+  dueLabel: { ...typography.label, color: colors.textMuted },
+  dueValue: { ...typography.title, color: colors.text, fontSize: 32, marginTop: 4 },
+  statusLine: { ...typography.body, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
+  factRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
+  factLabel: { ...typography.body, color: colors.textMuted, fontSize: 14 },
+  factValue: { ...typography.body, color: colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  statusSub: { ...typography.body, color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: spacing.sm },
 
   sectionHeader: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   sectionLabel: { ...typography.label, color: colors.textMuted },
 
-  emptyHistory: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyHistory: { flex: 1, paddingHorizontal: spacing.lg },
   emptyText: { ...typography.body, color: colors.textMuted },
 
-  logList: { paddingHorizontal: spacing.lg, paddingBottom: 100 },
+  logList: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   logCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.md,
@@ -487,16 +501,7 @@ const styles = StyleSheet.create({
   logNotes: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 4 },
   receiptThumb: { width: '100%', height: 120, borderRadius: radii.sm, marginTop: 8 },
 
-  fab: {
-    position: 'absolute',
-    bottom: 32,
-    alignSelf: 'center',
-    backgroundColor: colors.orange,
-    borderRadius: radii.pill,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-  },
-  fabText: { ...typography.button, color: colors.espresso },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
 
   fieldLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
   fieldInput: {

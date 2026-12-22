@@ -1,3 +1,9 @@
+import { I18nManager } from 'react-native';
+
+// Letter spacing pulls joined Arabic letters apart, so Arabic gets none. (Changing language
+// reloads the app, so reading the direction once is enough.)
+export const tracking = (n: number) => (I18nManager.isRTL ? 0 : n);
+
 // carvalv brand palette — dark-first
 export const colors = {
   // Core
@@ -55,7 +61,7 @@ export const typography = {
   title: {
     fontFamily: 'ChakraPetch_700Bold',
     fontSize: 28,
-    letterSpacing: -0.5,
+    letterSpacing: tracking(-0.5),
     fontWeight: '700' as const,
   },
   subtitle: {
@@ -72,7 +78,7 @@ export const typography = {
     fontFamily: 'SpaceGrotesk_600SemiBold',
     fontSize: 11,
     fontWeight: '600' as const,
-    letterSpacing: 0.8,
+    letterSpacing: tracking(0.8),
     textTransform: 'uppercase' as const,
   },
   button: {
@@ -89,6 +95,6 @@ export const typography = {
     fontFamily: 'SpaceMono_400Regular',
     fontSize: 32,
     fontWeight: '700' as const,
-    letterSpacing: -1,
+    letterSpacing: tracking(-1),
   },
 };

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { track } from '../lib/analytics';
 import { displayItemName } from '../lib/itemNames';
 import { getItemAction } from '../lib/maintenance';
+import { applyLatestRecords } from '../lib/service-records';
 import { parseUserInt, toLatinDigits } from '../lib/numbers';
 import type { Car } from '../lib/car-context';
 import { Button } from './Button';
@@ -57,7 +58,7 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
     const doneKm = parseUserInt(km);
     if (Number.isNaN(doneKm) || doneKm < 0) { Alert.alert(t('home.mileageInvalid')); return; }
     const iso = toIsoDate(date);
-    if (!iso) { Alert.alert(t('itemDetail.invalidDate')); return; }
+    if (!iso) { Alert.alert(t(date.y ? 'itemDetail.invalidDate' : 'log.yearNeeded')); return; }
     if (new Date(iso).getTime() > Date.now() + 86_400_000) { Alert.alert(t('itemDetail.futureDate')); return; }
     const total = cost ? parseFloat(toLatinDigits(cost).replace(/[,\s٬]/g, '').replace('٫', '.')) : null;
     if (total != null && (Number.isNaN(total) || total < 0)) { Alert.alert(t('itemDetail.invalidCost')); return; }
@@ -75,17 +76,13 @@ export function LogServiceSheet({ visible, onClose, onSaved, car, items, presele
     })));
     if (error) { setSaving(false); Alert.alert(t('errors.generic'), error.message); return; }
 
-    // A past service must never pull a part's countdown backwards.
-    const { error: itemErr } = await supabase.from('maintenance_items')
-      .update({ last_done_at_km: doneKm, last_done_at: new Date(iso).toISOString() })
-      .in('id', picked)
-      .or(`last_done_at_km.is.null,last_done_at_km.lte.${doneKm}`);
+    const itemErr = await applyLatestRecords(picked, car.current_mileage_km);
     if (doneKm > car.current_mileage_km) {
       const now = new Date().toISOString();
       await supabase.from('cars').update({ current_mileage_km: doneKm, mileage_updated_at: now }).eq('id', car.id);
     }
     setSaving(false);
-    if (itemErr) { Alert.alert(t('errors.generic'), itemErr.message); return; }
+    if (itemErr) { Alert.alert(t('errors.generic'), itemErr); return; }
     track('service_logged', { via, items: picked.length, has_cost: total != null });
     onClose();
     onSaved();

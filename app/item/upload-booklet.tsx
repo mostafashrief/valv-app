@@ -44,7 +44,7 @@ export default function UploadBooklet() {
         const ext = (asset.uri.split('.').pop() ?? 'jpg').toLowerCase();
         const path = `booklets/${session?.user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
         const res = await FileSystem.uploadAsync(
-          `https://fxziatkzwpzoyhuoumxk.supabase.co/storage/v1/object/receipts/${path}`,
+          `${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/receipts/${path}`,
           asset.uri,
           {
             httpMethod: 'POST',

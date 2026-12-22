@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { track } from '../../lib/analytics';
 import {
   View, Text, StyleSheet, FlatList, Pressable,
   ActivityIndicator, TextInput, Alert, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, radii, spacing, typography } from '../../constants/theme';
@@ -18,9 +18,9 @@ import { LogServiceSheet } from '../../components/LogServiceSheet';
 import { NextServiceCard } from '../../components/NextServiceCard';
 import { PartIcon } from '../../components/PartIcon';
 import { YearSummaryCard } from '../../components/YearSummaryCard';
-import { calcItemStatus, sortByUrgency, type MaintenanceItemStatus } from '../../lib/maintenance';
+import { calcItemStatus, sortByUrgency, toItem, type MaintenanceItemStatus } from '../../lib/maintenance';
 import { parseUserInt } from '../../lib/numbers';
-import type { MaintenanceItem, MaintenanceStatus } from '../../types/car';
+import type { MaintenanceStatus } from '../../types/car';
 import { Icon, CarIcon } from '../../components/Icon';
 import { displayItemName } from '../../lib/itemNames';
 
@@ -30,17 +30,9 @@ const STATUS_COLOR: Record<MaintenanceStatus, string> = {
   healthy: colors.healthy,
 };
 
-// STATUS_LABEL built dynamically via t() in component
-
-interface ItemRow {
-  id: string;
-  name: string;
-  interval_km: number | null;
-  interval_days: number | null;
-  last_done_at_km: number | null;
-  last_done_at: string | null;
-  source: 'estimated' | 'verified';
-}
+const fmt = (n: number) => n.toLocaleString('en-US');
+/** More than this at once is probably a typo, so we ask. */
+const BIG_KM_JUMP = 5000;
 
 function sourceBadge(source: string, t: (k: string, o?: any) => string): { label: string; color: string } | null {
   if (source === 'estimated') return { label: t('home.sourceEstimated'), color: colors.textMuted };
@@ -65,7 +57,8 @@ function ItemCard({ s, onPress, statusLabel }: {
       style={({ pressed }) => [
         styles.card,
         isInspect && styles.cardInspect,
-        { borderLeftColor: accent, opacity: pressed ? 0.85 : 1 },
+        s.status !== 'healthy' && { borderLeftWidth: 4, borderLeftColor: accent },
+        { opacity: pressed ? 0.85 : 1 },
       ]}
       onPress={onPress}
     >
@@ -73,11 +66,14 @@ function ItemCard({ s, onPress, statusLabel }: {
       <View style={styles.cardBody}>
         <View style={styles.cardTop}>
           <Text style={[styles.cardName, isInspect && styles.cardNameInspect]}>{displayItemName(s.item.name)}</Text>
-          <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
-            <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
-          </View>
+          {/* Only what needs attention gets a badge: fifteen green "OK"s hide the one red. */}
+          {s.status !== 'healthy' && (
+            <View style={[styles.badge, { backgroundColor: accent + '33' }]}>
+              <Text style={[styles.badgeText, { color: accent }]}>{statusLabel}</Text>
+            </View>
+          )}
         </View>
-        <Text style={styles.cardLine}>{s.overdueLine}</Text>
+        <Text style={[styles.cardLine, s.status !== 'healthy' && { color: accent }]}>{s.overdueLine}</Text>
         <Text style={styles.cardMeta}>
           <Text style={{ color: actionColor }}>{isInspect ? t('home.actionInspect') : t('home.actionReplace')}</Text>
           {src ? `  ·  ${src.label}` : ''}
@@ -119,11 +115,12 @@ export default function Home() {
   const [newItemKm, setNewItemKm] = useState('');
   const [newItemDays, setNewItemDays] = useState('');
 
-  useEffect(() => {
+  // On focus too: a service logged on an item page must show here straight away.
+  useFocusEffect(useCallback(() => {
     if (!activeCar) { setLoading(false); return; }
     loadItems(activeCar.id, activeCar.current_mileage_km);
     loadStreak(activeCar.id);
-  }, [activeCar]);
+  }, [activeCar]));
 
   const loadStreak = async (carId: string) => {
     const { data } = await supabase
@@ -171,17 +168,7 @@ export default function Home() {
       .eq('car_id', carId);
     if (err) { setError(err.message); setLoading(false); return; }
 
-    const mapped: MaintenanceItem[] = (data as ItemRow[]).map((row) => ({
-      id: row.id,
-      name: row.name,
-      intervalKm: row.interval_km ?? undefined,
-      intervalDays: row.interval_days ?? undefined,
-      lastDoneAtKm: row.last_done_at_km ?? undefined,
-      lastDoneAtDate: row.last_done_at ? row.last_done_at.split('T')[0] : undefined,
-      source: row.source,
-    }));
-
-    setStatuses(sortByUrgency(mapped.map((item) => calcItemStatus(item, currentKm))));
+    setStatuses(sortByUrgency((data as Parameters<typeof toItem>[0][]).map((row) => calcItemStatus(toItem(row), currentKm))));
     setLoading(false);
   };
 
@@ -247,10 +234,25 @@ export default function Home() {
     if (!activeCar) return;
     const km = parseUserInt(newMileage);
     if (isNaN(km) || km <= 0) { Alert.alert(t('home.mileageInvalid')); return; }
-    if (km < activeCar.current_mileage_km) {
-      Alert.alert(t('home.mileageDownError'), t('home.mileageDownMessage', { mileage: activeCar.current_mileage_km.toLocaleString() }));
+    const change = km - activeCar.current_mileage_km;
+    const ask = (title: string, message: string, yes: string) => Alert.alert(title, message, [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: yes, onPress: () => writeKm(km) },
+    ]);
+    // A typo (640,000 instead of 64,000) used to be permanent: km could never go down again.
+    if (change < 0) {
+      ask(t('home.kmLowerTitle'), t('home.kmLowerMessage', { from: fmt(activeCar.current_mileage_km), to: fmt(km) }), t('home.kmLowerYes'));
       return;
     }
+    if (change > BIG_KM_JUMP) {
+      ask(t('home.kmJumpTitle', { km: fmt(change) }), t('home.kmJumpMessage', { from: fmt(activeCar.current_mileage_km), to: fmt(km) }), t('home.kmJumpYes'));
+      return;
+    }
+    await writeKm(km);
+  };
+
+  const writeKm = async (km: number) => {
+    if (!activeCar) return;
     setSaving(true);
     const now = new Date().toISOString();
     const [updateRes] = await Promise.all([
@@ -279,9 +281,10 @@ export default function Home() {
       name: newItemName.trim(),
       interval_km: km,
       interval_days: days,
-      last_done_at_km: null,
-      last_done_at: null,
-      source: 'estimated',
+      // Counts from today. Left empty, a days-only item never came due at all.
+      last_done_at_km: km ? activeCar.current_mileage_km : null,
+      last_done_at: new Date().toISOString(),
+      source: 'verified', // their own number, not our estimate
     });
     setSaving(false);
     if (err) { Alert.alert(t('errors.generic'), err.message); return; }
@@ -292,7 +295,7 @@ export default function Home() {
 
   const overdueCount = statuses.filter((s) => s.status === 'overdue').length;
   const dueSoonCount = statuses.filter((s) => s.status === 'dueSoon').length;
-  const isEstimated = statuses.length > 0 && statuses.every((s) => s.item.source === 'estimated' || s.item.source === 'oil');
+  const isEstimated = statuses.length > 0 && statuses.every((s) => ['estimated', 'oil', 'verified'].includes(s.item.source));
 
   if (!activeCar && !loading) {
     return (
@@ -310,7 +313,7 @@ export default function Home() {
             {activeCar ? `${activeCar.brand} ${activeCar.model} · ${activeCar.year}` : '…'}
           </Text>
           <Text style={styles.mileage}>
-            {activeCar ? activeCar.current_mileage_km.toLocaleString() : '—'} {t('common.km')}
+            {activeCar ? activeCar.current_mileage_km.toLocaleString('en-US') : '—'} {t('common.km')}
           </Text>
           {streak > 0 && (
             <View style={styles.streakRow}><CarIcon name="fire" size={14} color={colors.orange} /><Text style={styles.streak}>{t('home.streak', { count: streak })}</Text></View>
@@ -348,6 +351,7 @@ export default function Home() {
               <YearSummaryCard car={activeCar} onLogPast={() => setPastOpen(true)} />
               {isEstimated && (
                 <Pressable style={styles.estimatedBanner} onPress={() => router.push('/item/upload-booklet')}>
+                  <Icon name="book-open" size={18} color={colors.orange} />
                   <Text style={styles.estimatedBannerText}>{t('home.estimatedBanner')}</Text>
                 </Pressable>
               )}
@@ -378,7 +382,7 @@ export default function Home() {
         visible={logVisible}
         onClose={() => setLogVisible(false)}
         title={t('home.updateMileageTitle')}
-        subtitle={t('home.updateMileageCurrent', { mileage: activeCar?.current_mileage_km.toLocaleString() })}
+        subtitle={t('home.updateMileageCurrent', { mileage: activeCar?.current_mileage_km.toLocaleString('en-US') })}
         footer={
           <>
               <Pressable style={styles.cancelBtn} onPress={() => setLogVisible(false)}>
@@ -491,7 +495,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   card: {
     backgroundColor: colors.surface, borderRadius: radii.md,
-    borderLeftWidth: 4, padding: spacing.md, marginBottom: spacing.sm,
+    padding: spacing.md, marginBottom: spacing.sm,
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
   },
   // Checks sit one step back: darker surface, lighter name weight.
@@ -508,15 +512,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radii.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.orange,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    padding: spacing.md,
   },
-  estimatedBannerText: { ...typography.body, color: colors.textMuted, fontSize: 13 },
+  estimatedBannerText: { ...typography.body, color: colors.text, fontSize: 14, lineHeight: 20, flex: 1 },
 
   addItemBtn: { alignItems: 'center', paddingVertical: spacing.lg },
-  addItemText: { ...typography.body, color: colors.textMuted },
+  addItemText: { ...typography.button, color: colors.orange, fontSize: 15 },
 
   fieldLabel: { ...typography.label, color: colors.textMuted, marginBottom: 4 },
   fieldInput: {

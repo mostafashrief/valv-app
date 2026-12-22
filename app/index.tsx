@@ -6,7 +6,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/Button';
-import { colors, spacing, typography } from '../constants/theme';
+import { PartIcon } from '../components/PartIcon';
+import { displayItemName } from '../lib/itemNames';
+import { colors, radii, spacing, tracking, typography } from '../constants/theme';
+
+// What you get, shown instead of described: the same card you'll see on Home.
+function SampleCard() {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.sample} accessible accessibilityLabel={t('onboarding.sampleA11y')}>
+      <Text style={styles.sampleLabel}>{t('next.title')}</Text>
+      <Text style={styles.sampleKm}>70,000 {t('common.km')}</Text>
+      <Text style={styles.sampleIn}>{t('next.inKm', { km: '1,200' })}</Text>
+      <View style={styles.sampleParts}>
+        {['Engine oil & oil filter', 'Air filter', 'Brake fluid'].map((n) => (
+          <View key={n} style={styles.samplePart}>
+            <PartIcon name={n} size={34} bare />
+            <Text style={styles.samplePartText} numberOfLines={2}>{displayItemName(n)}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function Welcome() {
   const { t } = useTranslation();
@@ -14,6 +36,7 @@ export default function Welcome() {
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.wordmark}>carvalv</Text>
+        <SampleCard />
         <Text style={styles.tagline}>{t('onboarding.welcomeHeadline')}</Text>
         <Text style={styles.sub}>{t('onboarding.welcomeSubheadline')}</Text>
       </View>
@@ -38,14 +61,24 @@ const styles = StyleSheet.create({
     fontFamily: 'ChakraPetch_700Bold',
     fontSize: 36,
     color: colors.orange,
-    letterSpacing: -1,
+    letterSpacing: tracking(-1),
     marginBottom: spacing.lg,
   },
+  sample: {
+    backgroundColor: colors.surface, borderRadius: radii.lg, borderLeftWidth: 4, borderLeftColor: colors.orange,
+    padding: spacing.lg, marginBottom: spacing.xl,
+  },
+  sampleLabel: { ...typography.label, color: colors.textMuted },
+  sampleKm: { ...typography.title, color: colors.text, fontSize: 30, marginTop: 4 },
+  sampleIn: { ...typography.body, color: colors.orange },
+  sampleParts: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  samplePart: { flex: 1, alignItems: 'center', gap: 4, backgroundColor: colors.background, borderRadius: radii.md, paddingVertical: spacing.sm, paddingHorizontal: 4 },
+  samplePartText: { ...typography.body, color: colors.text, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   tagline: {
     fontFamily: 'ChakraPetch_700Bold',
-    fontSize: 32,
+    fontSize: 30,
     color: colors.iconWhite,
-    lineHeight: 40,
+    lineHeight: 38,
     marginBottom: spacing.md,
   },
   sub: {

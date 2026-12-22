@@ -15,7 +15,7 @@ import Purchases from 'react-native-purchases';
 import { useRevenueCat } from '../lib/revenue-cat';
 import { useStoreTrial, trialLabel } from '../lib/trial';
 import { yearlyPriceText } from '../lib/price';
-import { colors, radii, spacing, typography } from '../constants/theme';
+import { colors, radii, spacing, tracking, typography } from '../constants/theme';
 import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
 export default function Paywall() {
@@ -141,7 +141,7 @@ export default function Paywall() {
         </Pressable>
 
         <Text style={styles.ctaHint}>
-          {trial ? t('paywall.noChargeToday', { price: yearlyPrice }) : t('paywall.renewsYearly', { price: yearlyPrice })}
+          {trial ? t('paywall.noChargeToday', { price: yearlyPrice, length }) : t('paywall.renewsYearly', { price: yearlyPrice })}
         </Text>
 
         {/* Trust signals */}
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.engineBlack,
     fontSize: 11,
-    letterSpacing: 1,
+    letterSpacing: tracking(1),
     overflow: 'hidden',
   },
   title: {

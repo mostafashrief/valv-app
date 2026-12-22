@@ -35,7 +35,7 @@ export async function inferEngineConfig(
   let transmission: TransmissionType = 'automatic';
   if (any('dsg', 'dct')) transmission = 'dsg';
   else if (any('cvt')) transmission = 'cvt';
-  else if (any('transmission fluid (at)')) transmission = 'automatic';
+  else if (any('transmission fluid (at)', 'at fluid')) transmission = 'automatic';
   else if (any('gearbox oil', 'manual transmission oil')) transmission = 'manual';
 
   const timingSystem: TimingSystemType = any('timing belt') ? 'belt' : 'chain';

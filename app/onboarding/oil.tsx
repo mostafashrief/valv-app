@@ -7,11 +7,14 @@ import { OnboardingShell } from '../../components/OnboardingShell';
 import { useOnboarding } from '../../lib/onboarding-context';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { OIL_DEFAULT_REMIND_KM, gradeForUnsure, type OilGrade } from '../../lib/oil';
+import { asksGearbox } from '../../data/cars-seed';
 
 // One question everyone in Egypt can answer: "10,000 km oil or 5,000 km oil?"
 export default function OilStep() {
   const { t } = useTranslation();
   const { draft, setDraft } = useOnboarding();
+
+  const steps = asksGearbox(draft.brand, draft.model) ? 3 : 2;
 
   const choose = (grade: OilGrade | 'unsure') => {
     const g = grade === 'unsure' ? gradeForUnsure(draft.mileageKm ?? 0) : grade;
@@ -28,7 +31,7 @@ export default function OilStep() {
   );
 
   return (
-    <OnboardingShell step={2} totalSteps={2} title={t('onboarding.oilTitle')} subtitle={t('onboarding.oilHint')}>
+    <OnboardingShell step={steps} totalSteps={steps} title={t('onboarding.oilTitle')} subtitle={t('onboarding.oilHint')}>
       <View>
         <Option title={t('onboarding.oil10k')} sub={t('onboarding.oil10kSub')} onPress={() => choose('10k')} />
         <Option title={t('onboarding.oil5k')} sub={t('onboarding.oil5kSub')} onPress={() => choose('5k')} />

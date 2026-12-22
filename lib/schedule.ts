@@ -13,8 +13,19 @@ import type { OnboardingDraft } from '../types/car';
 const TIMING_BELT_NAMES = ['timing belt', 'coolant pump drive belt'];
 const DSG_NAMES    = ['dsg fluid', 's-tronic fluid', 'edc fluid'];
 const CVT_NAMES    = ['cvt fluid', 'cvt oil'];
-const AT_NAMES     = ['transmission fluid (at)'];
+const AT_NAMES     = ['transmission fluid (at)', 'at fluid'];
 const MANUAL_NAMES = ['gearbox oil', 'manual transmission oil'];
+
+/** Automatic gearbox, exact type unknown. */
+const AUTO_FLUID = 'Automatic gearbox fluid';
+const OIL_MIN_DAYS = 180;
+/** What every petrol car needs, and the names that already cover it. */
+const BASICS: [string, RegExp][] = [
+  ['Air filter', /^(engine |intake )?air filter/i],
+  ['Spark plugs', /spark/i],
+  ['Brake fluid', /brake fluid/i],
+  ['Brake pads & discs check', /brake (pads|system)|brake,/i],
+];
 
 function keepForCar(name: string, transmission: string, timingSystem: string): boolean {
   const n = name.toLowerCase();
@@ -99,9 +110,33 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
   const sourced = (data ?? []).filter((s: any) =>
       (s.year_from == null || s.year_from <= draft.year!) &&
       (s.year_to   == null || s.year_to   >= draft.year!));
-  const rows: any[] = sourced.length
+  const rows: any[] = (sourced.length
     ? sourced
-    : estimatedSchedule(draft.brand).map((r) => ({ ...r, data_source: 'estimated' }));
+    : estimatedSchedule(draft.brand).map((r) => ({ ...r, data_source: 'estimated' })))
+    // Nothing to count down = nothing to remind about: it would sit on "OK" forever.
+    .filter((s: any) => s.interval_km || s.interval_days)
+    // One-off first services ("Engine oil — Initial", 3,000 km) would repeat forever.
+    .filter((s: any) => !s.name.toLowerCase().includes('initial'));
+
+  // A sourced schedule can still miss a basic every petrol car has (one manual never mentions
+  // spark plugs, another gives brake pads no interval). Fill it, labelled "Estimate".
+  if (sourced.length) {
+    const general = estimatedSchedule(draft.brand);
+    for (const [name, covered] of BASICS) {
+      if (rows.some((s: any) => covered.test(s.name))) continue;
+      const g = general.find((r) => r.name === name);
+      if (g) rows.push({ ...g, data_source: 'estimated' });
+    }
+  }
+
+  // Toyota lists both a classic automatic and a CVT for Corolla and Yaris. We can't know which
+  // one this car has, and the wrong fluid ruins a gearbox: one reminder, no fluid type.
+  const lower = rows.map((s: any) => s.name.toLowerCase());
+  if (lower.includes('at fluid') && lower.includes('cvt fluid') && draft.transmission !== 'manual') {
+    rows.splice(lower.indexOf('at fluid'), 1);
+    const cvt = rows.findIndex((s: any) => s.name.toLowerCase() === 'cvt fluid');
+    rows[cvt] = { ...rows[cvt], name: AUTO_FLUID };
+  }
   return rows
     .filter((s: any) => keepForCar(s.name, draft.transmission ?? 'automatic', draft.timingSystem ?? 'unknown'))
     .filter((s: any) => { const k = s.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
@@ -110,7 +145,8 @@ export async function buildSchedule(draft: OnboardingDraft): Promise<ScheduleIte
       return {
         name: s.name,
         interval_km: oil ? oilKm : s.interval_km ?? null,
-        interval_days: s.interval_days ?? null,
+        // Some severe-use rows say 90 days; with 8,000 km oil that would nag every season.
+        interval_days: oil && s.interval_days ? Math.max(s.interval_days, OIL_MIN_DAYS) : s.interval_days ?? null,
         source: oil ? OIL_SOURCE : sourceTag(s.data_source, draft.brand!),
       };
     });
@@ -159,6 +195,23 @@ export function savePendingCar(userId: string): Promise<SaveResult> {
   return saving;
 }
 
+/**
+ * The date that goes with assumedLastDoneKm. Yearly items count from today (a guess of a few
+ * months isn't worth a wall of early reminders). Longer ones can't: "coolant, 10 years left" on a
+ * 12-year-old car is wrong, so we work out when it was last due from the car's age and km.
+ */
+export function assumedLastDoneDate(
+  i: ScheduleItem, km: number, year: number, now = new Date(),
+): Date {
+  if (!i.interval_days || i.interval_days <= 366) return now;
+  const age = (now.getTime() - new Date(year, 6, 1).getTime()) / 86_400_000;
+  if (age <= 0) return now;
+  const since = i.interval_km && km > 0
+    ? ((km - Math.max(0, assumedLastDoneKm(i, km))) / km) * age
+    : age;
+  return new Date(now.getTime() - Math.floor(since % i.interval_days) * 86_400_000);
+}
+
 async function doSavePendingCar(userId: string): Promise<SaveResult> {
   const p = await getPendingCar();
   if (!p) return { error: 'no pending car' };
@@ -184,7 +237,6 @@ async function doSavePendingCar(userId: string): Promise<SaveResult> {
   // The car they just set up is the one they want to see.
   await AsyncStorage.setItem('active_car_id', car.id);
 
-  const now = new Date().toISOString();
   const rows = p.items.map((i) => {
     const notDone = p.notDone.includes(i.name);
     return {
@@ -197,7 +249,7 @@ async function doSavePendingCar(userId: string): Promise<SaveResult> {
       last_done_at_km: i.interval_km
         ? Math.max(0, assumedLastDoneKm(i, p.mileageKm) - (notDone ? i.interval_km : 0))
         : null,
-      last_done_at: i.interval_days && !notDone ? now : null,
+      last_done_at: i.interval_days && !notDone ? assumedLastDoneDate(i, p.mileageKm, p.year).toISOString() : null,
       source: i.source,
     };
   });

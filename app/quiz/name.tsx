@@ -18,14 +18,19 @@ import { BackButton } from '../../components/BackButton';
 import { colors, radii, spacing, typography } from '../../constants/theme';
 import { parseUserInt } from '../../lib/numbers';
 
-const EGYPT_CITIES = [
-  'Cairo', 'Alexandria', 'Giza', 'Shubra El Kheima', 'Port Said',
-  'Suez', 'Luxor', 'Mansoura', 'El Mahalla El Kubra', 'Tanta',
-  'Asyut', 'Ismailia', 'Faiyum', 'Zagazig', 'Aswan',
-  'Damietta', 'Damanhur', 'Al Minya', 'Beni Suef', 'Hurghada',
-  'Qena', 'Sohag', 'Shibin El Kom', 'Banha', '10th of Ramadan City',
-  'New Cairo', 'Sixth of October City', 'Sharm El Sheikh',
+// Saved in English (one spelling per city in the data), shown and searchable in both languages.
+const EGYPT_CITIES: [string, string][] = [
+  ['Cairo', 'القاهرة'], ['Giza', 'الجيزة'], ['Alexandria', 'الإسكندرية'], ['New Cairo', 'القاهرة الجديدة'],
+  ['Sixth of October City', '6 أكتوبر'], ['Sheikh Zayed City', 'الشيخ زايد'], ['Shubra El Kheima', 'شبرا الخيمة'],
+  ['Port Said', 'بورسعيد'], ['Suez', 'السويس'], ['Ismailia', 'الإسماعيلية'], ['Mansoura', 'المنصورة'],
+  ['El Mahalla El Kubra', 'المحلة الكبرى'], ['Tanta', 'طنطا'], ['Zagazig', 'الزقازيق'], ['10th of Ramadan City', 'العاشر من رمضان'],
+  ['Damietta', 'دمياط'], ['Damanhur', 'دمنهور'], ['Kafr El Sheikh', 'كفر الشيخ'], ['Shibin El Kom', 'شبين الكوم'], ['Banha', 'بنها'],
+  ['Faiyum', 'الفيوم'], ['Beni Suef', 'بني سويف'], ['Al Minya', 'المنيا'], ['Asyut', 'أسيوط'], ['Sohag', 'سوهاج'],
+  ['Qena', 'قنا'], ['Luxor', 'الأقصر'], ['Aswan', 'أسوان'], ['Hurghada', 'الغردقة'], ['Sharm El Sheikh', 'شرم الشيخ'], ['Marsa Matruh', 'مرسى مطروح'],
 ];
+/** ا/أ/إ/آ, ة/ه, ى/ي and "ال" don't matter when searching. */
+const plainCity = (s: string) => toLatinDigits(s).toLowerCase().trim()
+  .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/(^|\s)ال/g, '$1');
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: 'male',              label: 'intro.male' },
@@ -115,14 +120,16 @@ function ChipRow<T extends string>({
 }
 
 function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) => void }) {
-  const { t } = useTranslation();
-  const [query, setQuery] = useState(value);
+  const { t, i18n } = useTranslation();
+  const ar = !!i18n.language?.startsWith('ar');
+  const shown = (city: string) => (ar ? EGYPT_CITIES.find(([en]) => en === city)?.[1] : null) ?? city;
+  const [query, setQuery] = useState(shown(value));
   // Filled in from the saved profile after the first render.
-  useEffect(() => { if (value) setQuery(value); }, [value]);
+  useEffect(() => { if (value) setQuery(shown(value)); }, [value]);
   const [open, setOpen] = useState(false);
 
   const filtered = query.trim()
-    ? EGYPT_CITIES.filter((c) => c.toLowerCase().includes(query.toLowerCase()))
+    ? EGYPT_CITIES.filter((c) => c.some((n) => plainCity(n).includes(plainCity(query))))
     : EGYPT_CITIES;
 
   return (
@@ -131,7 +138,7 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
       <TextInput
         style={styles.input}
         value={query}
-        onChangeText={(v) => { setQuery(v); setOpen(true); if (v !== value) onSelect(''); }}
+        onChangeText={(v) => { setQuery(v); setOpen(true); if (v !== shown(value)) onSelect(''); }}
         onFocus={() => setOpen(true)}
         placeholder={t('intro.searchCity')}
         placeholderTextColor={colors.textMuted}
@@ -139,13 +146,13 @@ function CityPicker({ value, onSelect }: { value: string; onSelect: (c: string) 
       />
       {open && query.trim().length > 0 && (
         <View style={styles.cityDropdown}>
-          {filtered.slice(0, 5).map((c) => (
+          {filtered.slice(0, 5).map(([c]) => (
             <Pressable
               key={c}
               style={styles.cityOption}
-              onPress={() => { onSelect(c); setQuery(c); setOpen(false); }}
+              onPress={() => { onSelect(c); setQuery(shown(c)); setOpen(false); }}
             >
-              <Text style={styles.cityOptionText}>{c}</Text>
+              <Text style={styles.cityOptionText}>{shown(c)}</Text>
             </Pressable>
           ))}
           {filtered.length === 0 && (
@@ -249,7 +256,7 @@ export default function QuizName() {
         <>
           {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
           <Button
-            label={isValid ? t('intro.nextFinish') : isFilled ? t('intro.phoneFix') : t('intro.fillRequired')}
+            label={isValid ? t('intro.nextFinish') : isFilled ? t('intro.phoneFix') : viaApple || firstName.trim() ? t('intro.fillCity') : t('intro.fillRequired')}
             onPress={handleNext}
             disabled={!isValid}
             loading={saving}
@@ -298,7 +305,7 @@ export default function QuizName() {
             />
             <Field
               label={t('intro.age')}
-              placeholder="e.g. 28"
+              placeholder={t('intro.ageEg')}
               value={age}
               onChangeText={setAge}
               keyboardType="number-pad"

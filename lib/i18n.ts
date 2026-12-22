@@ -41,24 +41,22 @@ try {
   });
 } catch {}
 
+// forceRTL(false) alone isn't enough: on a phone set to Arabic, iOS still mirrors the app
+// while RTL is allowed, so English came out right-to-left. Allow it only for Arabic.
+function applyDirection(lang: SupportedLanguage) {
+  I18nManager.allowRTL(isRTL(lang));
+  I18nManager.forceRTL(isRTL(lang));
+}
+
 // Call this once at app startup (in _layout.tsx) to load the saved language
 export async function initLanguage() {
   try {
-    // Apply RTL here (not at module level) to avoid a bridge restart during init.
-    I18nManager.allowRTL(true);
-    const targetRTL = cachedLanguage === 'ar';
-    if (I18nManager.isRTL !== targetRTL) {
-      I18nManager.forceRTL(targetRTL);
-    }
-
     const saved = await AsyncStorage.getItem(LANG_KEY) as SupportedLanguage | null;
     if (saved && SUPPORTED_LANGUAGES.includes(saved)) {
       cachedLanguage = saved;
-      await i18n.changeLanguage(saved);
-      if (I18nManager.isRTL !== isRTL(saved)) {
-        I18nManager.forceRTL(isRTL(saved));
-      }
+      if (i18n.language !== saved) await i18n.changeLanguage(saved);
     }
+    applyDirection(cachedLanguage);
   } catch {}
 }
 
@@ -72,8 +70,8 @@ export async function setLanguage(lang: SupportedLanguage) {
     if (user) await supabase.from('profiles').update({ language: lang }).eq('user_id', user.id);
   } catch {}
   const needsRTLChange = I18nManager.isRTL !== isRTL(lang);
+  applyDirection(lang);
   if (needsRTLChange) {
-    I18nManager.forceRTL(isRTL(lang));
     // RTL layout change requires a full JS bundle reload
     try {
       const Updates = require('expo-updates');

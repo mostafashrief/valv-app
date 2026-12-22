@@ -152,7 +152,7 @@ export default function CarDetailsStep() {
       header={step !== 'brand' || router.canGoBack() ? <BackButton onPress={back} /> : undefined}
       footer={footer}
     >
-      <Text style={styles.step}>1 / 2</Text>
+      <Text style={styles.step}>{model ? `1/${asksGearbox(brand, model) ? 3 : 2}` : ' '}</Text>
       <Text style={styles.title}>{t(`setup.ask_${step}`)}</Text>
 
       {step === 'brand' && (

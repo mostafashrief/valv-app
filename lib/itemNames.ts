@@ -16,6 +16,7 @@ const AR: Record<string, string> = {
   'intake air filter': 'فلتر الهوا',
   'air filter clean & check': 'تنضيف وفحص فلتر الهوا',
   'at fluid': 'زيت الفتيس الأوتوماتيك',
+  'automatic gearbox fluid': 'زيت الفتيس الأوتوماتيك',
   'transmission fluid (at)': 'زيت الفتيس الأوتوماتيك',
   'transmission fluid (at) check': 'فحص زيت الفتيس الأوتوماتيك',
   'cvt fluid': 'زيت فتيس CVT',

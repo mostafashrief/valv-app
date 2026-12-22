@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Linking, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { colors, radii, spacing, typography } from '../../constants/theme';
@@ -12,7 +12,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth-context';
 import { useCar, type Car } from '../../lib/car-context';
 import i18n, { setLanguage, type SupportedLanguage } from '../../lib/i18n';
-import { Icon } from '../../components/Icon';
+import { BackChevron, Icon } from '../../components/Icon';
 
 function calcCompletion(profile: any): number {
   if (!profile) return 20; // just account, no quiz done yet
@@ -52,14 +52,14 @@ export default function Profile() {
       .then(({ data }) => setVins(Object.fromEntries((data ?? []).filter((c: any) => c.vin).map((c: any) => [c.id, c.vin]))));
   }, [session?.user, cars]);
 
-  useEffect(() => {
+  useFocusEffect(React.useCallback(() => {
     if (!session?.user) return;
     supabase.from('profiles').select('*').eq('user_id', session.user.id).single()
       .then(({ data }) => {
         setProfile(data);
         setCompletion(calcCompletion(data));
       });
-  }, [session?.user]);
+  }, [session?.user]));
 
   const handleDeleteAccount = () => {
     Alert.alert(
@@ -84,7 +84,7 @@ export default function Profile() {
                 }
               }
               const res = await fetch(
-                'https://fxziatkzwpzoyhuoumxk.supabase.co/functions/v1/delete-account',
+                `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/delete-account`,
                 {
                   method: 'POST',
                   headers: {
@@ -235,6 +235,11 @@ export default function Profile() {
           </View>
         </View>
 
+        <Pressable style={styles.linkRow} onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} accessibilityRole="link">
+          <Text style={styles.langLabel}>{t('profile.manageSub')}</Text>
+          <View style={{ transform: [{ scaleX: -1 }] }}><BackChevron size={16} color={colors.textMuted} /></View>
+        </Pressable>
+
         <Pressable style={styles.signOutBtn} onPress={handleSignOut} disabled={signingOut}>
           {signingOut
             ? <ActivityIndicator color={colors.overdue} size="small" />
@@ -288,7 +293,7 @@ const styles = StyleSheet.create({
   carInfo: { flex: 1 },
   carName: { ...typography.body, color: colors.text, fontWeight: '600' },
   carMeta: { ...typography.body, color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  carActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  carActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginStart: spacing.sm },
   deleteBtn: {
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: colors.overdue + '22',
@@ -302,6 +307,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   activeBadgeText: { ...typography.label, color: colors.orange, fontSize: 10 },
+
+  linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.md, marginBottom: spacing.sm },
 
   addCarBtn: {
     borderWidth: 1.5,
