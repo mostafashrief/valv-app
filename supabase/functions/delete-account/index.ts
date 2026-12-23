@@ -107,7 +107,9 @@ Deno.serve(async (req) => {
     const { data: logs } = await userClient.from('service_logs').select('receipt_url').in('car_id', carIds);
     for (const l of logs ?? []) {
       if (typeof l.receipt_url === 'string' && l.receipt_url.startsWith(STORAGE_PREFIX)) {
-        files.add(decodeURIComponent(l.receipt_url.slice(STORAGE_PREFIX.length)));
+        const path = decodeURIComponent(l.receipt_url.slice(STORAGE_PREFIX.length));
+        // receipt_url is written by the app, so never trust it to point at someone else's folder.
+        if (!/^(booklets\/)?[0-9a-f]{8}-[0-9a-f-]{27}\//i.test(path)) files.add(path);
       }
     }
   }

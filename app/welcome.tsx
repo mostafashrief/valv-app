@@ -5,7 +5,10 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import i18n, { setLanguage, useLanguageChosen } from '../lib/i18n';
+import { LanguageStart } from '../components/LanguageStart';
 import { Button } from '../components/Button';
+import { Icon } from '../components/Icon';
 import { PartIcon } from '../components/PartIcon';
 import { displayItemName } from '../lib/itemNames';
 import { colors, radii, spacing, tracking, typography, textStart } from '../constants/theme';
@@ -32,8 +35,16 @@ function SampleCard() {
 
 export default function Welcome() {
   const { t } = useTranslation();
+  const chosen = useLanguageChosen();
+  if (chosen === null) return <View style={styles.container} />;
+  if (!chosen) return <LanguageStart />;
+  const other = i18n.language === 'ar' ? 'en' : 'ar';
   return (
     <SafeAreaView style={styles.container}>
+      <Pressable style={styles.lang} onPress={() => setLanguage(other)} hitSlop={10} accessibilityRole="button">
+        <Icon name="globe" size={15} color={colors.textMuted} />
+        <Text style={styles.langText}>{other === 'en' ? 'English' : 'العربية'}</Text>
+      </Pressable>
       <View style={styles.content}>
         <Text style={styles.wordmark}>carvalv</Text>
         <SampleCard />
@@ -57,6 +68,8 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.engineBlack, justifyContent: 'space-between' },
   content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.lg },
+  lang: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  langText: { ...typography.body, color: colors.textMuted, fontSize: 14 },
   wordmark: {
     ...textStart,
     fontFamily: 'ChakraPetch_700Bold',

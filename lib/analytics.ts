@@ -18,12 +18,12 @@ try {
 
 /**
  * The funnel, in order (build it in PostHog → Product analytics → Funnel):
- * setup_started → car_selected → oil_selected → schedule_viewed → schedule_save_tapped
+ * language_chosen → setup_started → car_selected → oil_selected → schedule_viewed → schedule_save_tapped
  * → car_saved → profile_completed → paywall_viewed → trial_started
  * Usage after setup: km_logged, service_logged, oil_reminder_changed, car_suggested.
  */
 export type EventName =
-  | 'setup_started' | 'car_selected' | 'oil_selected' | 'schedule_viewed' | 'schedule_save_tapped'
+  | 'language_chosen' | 'setup_started' | 'car_selected' | 'oil_selected' | 'schedule_viewed' | 'schedule_save_tapped'
   | 'car_saved' | 'profile_completed' | 'paywall_viewed' | 'trial_started' | 'subscription_started' | 'purchase_cancelled' | 'purchase_failed'
   | 'restore_tapped' | 'km_logged' | 'service_logged' | 'service_deleted' | 'oil_reminder_changed' | 'car_suggested'
   | 'sign_in_failed' | 'car_scanned';

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as Localization from 'expo-localization';
@@ -21,6 +22,16 @@ const fallbackLanguage: SupportedLanguage = deviceLocale === 'en' ? 'en' : 'ar';
 // Read persisted language synchronously from a module-level cache
 // (AsyncStorage is async; we prime the cache in initLanguage below)
 let cachedLanguage: SupportedLanguage = fallbackLanguage;
+
+// null = still reading storage, false = never picked: the first screen asks.
+let chosen: boolean | null = null;
+const watchers = new Set<() => void>();
+const setChosen = (v: boolean) => { chosen = v; watchers.forEach((w) => w()); };
+
+/** Has this person picked a language yet? Drives the first screen. */
+export function useLanguageChosen() {
+  return useSyncExternalStore((w) => { watchers.add(w); return () => { watchers.delete(w); }; }, () => chosen, () => chosen);
+}
 
 export const isRTL = (lang: SupportedLanguage) => lang === 'ar';
 
@@ -57,7 +68,8 @@ export async function initLanguage() {
       if (i18n.language !== saved) await i18n.changeLanguage(saved);
     }
     applyDirection(cachedLanguage);
-  } catch {}
+    setChosen(!!saved);
+  } catch { setChosen(false); }
 }
 
 export async function setLanguage(lang: SupportedLanguage) {
@@ -76,11 +88,13 @@ export async function setLanguage(lang: SupportedLanguage) {
     try {
       const Updates = require('expo-updates');
       await Updates.reloadAsync();
+      return; // the app restarts on the next screen, already in the right direction
     } catch {
       // In Expo Go or dev client, reloadAsync may not work — fall back to a no-op;
       // the user will see RTL apply on next cold launch.
     }
   }
+  setChosen(true);
 }
 
 export default i18n;
