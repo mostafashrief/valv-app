@@ -188,7 +188,9 @@
     "deleteCarConfirm": "امسح",
     "deleteAccount": "مسح الحساب",
     "privacy": "سياسة الخصوصية",
-    "manageSub": "إدارة الاشتراك"
+    "manageSub": "إدارة الاشتراك",
+    "contactUs": "تواصل معنا",
+    "noEmailApp": "مفيش تطبيق إيميل على الموبايل. ابعتلنا على {{email}}."
   },
   "quiz": {
     "booklet": {
