@@ -5,6 +5,9 @@
 ## What this app is
 Carvalv is a mobile-first car maintenance tracker for Egypt (then MENA, then global). Users add their car, the app loads a maintenance schedule from a Supabase database, tracks mileage, and sends reminders when services are due. Think Duolingo for car maintenance — direct, dry, a little cheeky, never mean.
 
+## Contact email
+`carvalvapp@gmail.com` is the only Carvalv address (support, legal, store listings, anything users see). Never use a personal address.
+
 ## Stack
 - **React Native / Expo SDK 56** — single codebase, iOS + Android
 - **expo-router** — file-based routing

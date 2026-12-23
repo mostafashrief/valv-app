@@ -14,6 +14,9 @@ import { useCar, type Car } from '../../lib/car-context';
 import i18n, { setLanguage, type SupportedLanguage } from '../../lib/i18n';
 import { BackChevron, Icon } from '../../components/Icon';
 
+// The one public Carvalv address. Also on carvalv.com and the privacy policy.
+const SUPPORT_EMAIL = 'carvalvapp@gmail.com';
+
 function calcCompletion(profile: any): number {
   if (!profile) return 20; // just account, no quiz done yet
   // Only count fields the quiz actually collects
@@ -107,6 +110,11 @@ export default function Profile() {
         },
       ]
     );
+  };
+
+  const contactUs = () => {
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
+      Alert.alert(t('profile.contactUs'), t('profile.noEmailApp', { email: SUPPORT_EMAIL })));
   };
 
   const handleSignOut = async () => {
@@ -241,6 +249,11 @@ export default function Profile() {
           <View style={{ transform: [{ scaleX: -1 }] }}><BackChevron size={16} color={colors.textMuted} /></View>
         </Pressable>
 
+        <Pressable style={styles.linkRow} onPress={contactUs} accessibilityRole="link">
+          <Text style={styles.langLabel}>{t('profile.contactUs')}</Text>
+          <Text style={styles.contactEmail}>{SUPPORT_EMAIL}</Text>
+        </Pressable>
+
         <Pressable style={styles.signOutBtn} onPress={handleSignOut} disabled={signingOut}>
           {signingOut
             ? <ActivityIndicator color={colors.overdue} size="small" />
@@ -357,6 +370,8 @@ const styles = StyleSheet.create({
   langOptionActive: { backgroundColor: colors.orange },
   langOptionText: { ...typography.label, color: colors.textMuted, fontSize: 12 },
   langOptionTextActive: { color: colors.engineBlack },
+
+  contactEmail: { ...typography.label, color: colors.textMuted, fontSize: 12, textTransform: 'none', letterSpacing: 0 },
 
   signOutBtn: {
     borderWidth: 1.5,

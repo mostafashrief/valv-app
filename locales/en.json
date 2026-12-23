@@ -184,7 +184,9 @@
     "deleteCarConfirm": "Delete",
     "deleteAccount": "Delete account",
     "privacy": "Privacy policy",
-    "manageSub": "Manage subscription"
+    "manageSub": "Manage subscription",
+    "contactUs": "Contact us",
+    "noEmailApp": "No email app found. Write to us at {{email}}."
   },
   "quiz": {
     "booklet": {
