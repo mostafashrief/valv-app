@@ -84,7 +84,7 @@
     "addCustomIntervalError": "اكتب الكيلومترات أو الأيام أو الاتنين.",
     "addCustomNameError": "اكتب اسمها الأول.",
     "addCustomCta": "ضيف",
-    "estimatedBanner": "الجدول ده تقديري. ابعتلنا كتيّب الصيانة وهنراجعه على عربيتك.",
+    "estimatedBanner": "الجدول ده تقديري. ابعتلنا كتالوج الصيانة وهنراجعه على عربيتك.",
     "updateMileageTitle": "العداد على كام دلوقتي؟",
     "updateMileageCurrent": "آخر مرة: {{mileage}} كم",
     "updateMileagePlaceholder": "العداد دلوقتي",
@@ -92,7 +92,7 @@
     "mileageInvalid": "اكتب الكيلومترات أرقام بس.",
     "sourceEstimated": "تقديري",
     "sourceOfficial": "رسمي من {{brand}}",
-    "sourceManual": "حسب كتيّب {{brand}}",
+    "sourceManual": "حسب كتالوج {{brand}}",
     "actionReplace": "تغيير",
     "actionInspect": "فحص",
     "actionAdd": "إضافة",
@@ -192,7 +192,7 @@
   },
   "quiz": {
     "booklet": {
-      "title": "ابعتلنا كتيّب الصيانة",
+      "title": "ابعتلنا كتالوج الصيانة",
       "subtitle": "صوّر صفحات جدول الصيانة. هنراجعها على جدول عربيتك ونصحّح اللي محتاج يتصحّح.",
       "pick": "اختار الصور",
       "uploading": "بنرفع الصور…",
@@ -331,7 +331,7 @@
     "deleteVisitTitle": "تمسح الصيانة دي كلها؟"
   },
   "booklet": {
-    "photoPermission": "اسمح بالوصول للصور عشان تبعت كتيّب الصيانة."
+    "photoPermission": "اسمح بالوصول للصور عشان تبعت كتالوج الصيانة."
   },
   "notify": {
     "mileageTitle": "العداد على كام دلوقتي؟",
