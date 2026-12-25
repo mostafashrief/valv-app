@@ -53,7 +53,9 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "update:test": "eas update --channel preview --environment production --platform ios",
+    "update:live": "eas update --channel production --environment production --platform ios"
   },
   "private": true
 }
