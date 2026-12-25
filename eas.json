@@ -15,12 +15,14 @@
       }
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "cache": {
         "disabled": true
       }
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true
     }
   },
