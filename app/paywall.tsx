@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { resetTo } from '../lib/nav';
 import { track } from '../lib/analytics';
 import {
-  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform, Linking,
+  View, Text, StyleSheet, Pressable, ActivityIndicator, Alert, ScrollView, Platform, Linking, AppState,
 } from 'react-native';
 
 // Apple's standard EULA (no custom terms yet) and the site's privacy policy.
@@ -20,8 +20,9 @@ import { Icon, IconTile, type FeatherName } from '../components/Icon';
 
 export default function Paywall() {
   const { t } = useTranslation();
-  const { offering, purchaseYearly, restorePurchases, isProActive, appUserId, lastError } = useRevenueCat();
+  const { offering, purchaseYearly, restorePurchases, syncAfterCode, isProActive, appUserId, lastError } = useRevenueCat();
   const [loading, setLoading] = useState(false);
+  const codeOpened = useRef(false);
 
   // One plan only (founder decision 16 Dec): annual. Always EGP on a phone in Egypt (lib/price.ts).
   const yearlyProduct = offering?.annual?.product;
@@ -61,9 +62,31 @@ export default function Paywall() {
 
   const handleCode = () => {
     if (Platform.OS === 'ios') {
+      codeOpened.current = true;
       try { Purchases.presentCodeRedemptionSheet(); } catch {}
     }
   };
+
+  // Apple doesn't say when the code sheet closes; the app becomes active again.
+  // Check a few times, since the new subscription can take some seconds to arrive.
+  useEffect(() => {
+    let alive = true;
+    let checking = false;
+    const sub = AppState.addEventListener('change', async (state) => {
+      if (state !== 'active' || !codeOpened.current || checking) return;
+      checking = true;
+      for (const wait of [500, 2500, 5000]) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (!alive) return;
+        if (await syncAfterCode()) {
+          if (alive) { codeOpened.current = false; resetTo('/(tabs)'); }
+          return;
+        }
+      }
+      checking = false;
+    });
+    return () => { alive = false; sub.remove(); };
+  }, [appUserId]);
 
   const PERKS: { icon: string; key: keyof typeof t }[] = [
     { icon: 'calendar', key: 'schedule' },
