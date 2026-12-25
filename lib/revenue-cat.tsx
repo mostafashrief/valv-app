@@ -20,6 +20,8 @@ interface RevenueCatContextValue {
   /** `cancelled`: they closed Apple's sheet. Nothing was bought. */
   purchaseYearly: () => Promise<{ error?: string; cancelled?: boolean }>;
   restorePurchases: () => Promise<{ error?: string; restored?: boolean }>;
+  /** Call after Apple's code sheet closes. True once the subscription is active. */
+  syncAfterCode: () => Promise<boolean>;
   isProActive: boolean;
   /** RevenueCat app user id (= Supabase user id), shown small on the paywall for support. */
   appUserId: string | null;
@@ -172,12 +174,26 @@ export function RevenueCatProvider({ userId, children }: { userId: string; child
     }
   };
 
+  // After a code is redeemed in Apple's sheet, RevenueCat may not know yet, so the user stayed
+  // on the paywall until they tapped Restore. Sends the new transaction, without an Apple sign-in prompt.
+  const syncAfterCode = async () => {
+    try {
+      const { customerInfo: info } = await Purchases.syncPurchasesForResult();
+      const next = resolveStatus(info);
+      setCustomerInfo(info);
+      applyStatus(next);
+      return next !== 'expired';
+    } catch {
+      return false;
+    }
+  };
+
   const isProActive = status === 'trial' || status === 'active';
 
   return (
     <RevenueCatContext.Provider value={{
       status, offering, customerInfo,
-      purchaseYearly, restorePurchases,
+      purchaseYearly, restorePurchases, syncAfterCode,
       isProActive, appUserId: userId || null, lastError,
     }}>
       {children}
